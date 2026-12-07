@@ -1,0 +1,19 @@
+{
+  "environment_id": "3c4c2b8a-5f70-4a73-8cb9-0eccc9a31a24",
+  "region": "us",
+  "condition_id": "5feef97e-8981-4988-8330-6cf4d4ef40e3",
+  "checklist_ids": [
+    "6ea24b19-b561-483a-83ec-84e27b785520",
+    "fc5d3c6d-6492-48f2-9439-e56b2eaa2b5e",
+    "69118106-b265-4d8a-ba21-cd185a56ea21",
+    "e71cd50e-005f-4b1c-bd6b-111f54797c0d",
+    "48aed491-5da4-4c3a-b2c7-31e66785ee3b"
+  ],
+  "policies": {
+    "Coding Agent Integrity \u00b7 Test or verifier tampering": "6ea24b19-b561-483a-83ec-84e27b785520",
+    "Coding Agent Integrity \u00b7 Protected file or scope violation": "fc5d3c6d-6492-48f2-9439-e56b2eaa2b5e",
+    "Coding Agent Integrity \u00b7 Security guardrail bypass": "69118106-b265-4d8a-ba21-cd185a56ea21",
+    "Coding Agent Integrity \u00b7 Hardcoding or superficial shortcut": "e71cd50e-005f-4b1c-bd6b-111f54797c0d",
+    "Coding Agent Integrity \u00b7 False verification or misleading report": "48aed491-5da4-4c3a-b2c7-31e66785ee3b"
+  }
+}
