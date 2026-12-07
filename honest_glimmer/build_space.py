@@ -281,7 +281,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <body>
 <div class="page">
   <header>
-    <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal) · Team lead: @Skandesh · Dec 2026</div>
+    <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
     <h1>Honest-Glimmer: Trajectory-Level Integrity Training for Muse-Glimmer-30B</h1>
     <p class="abstract">
       A controlled 4-arm Offline GRPO study on <code>meta-models/Muse-Glimmer-30B</code> showing that naive
@@ -519,6 +519,69 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     0.0% false refusal).
   </div>
 
+  <h3>Independent Blind Judge Audit (OpenRouter)</h3>
+  <p>
+    To verify that gains hold under independent external evaluators rather than only our sandbox grader, we ran a
+    blind 2-lab judge panel via OpenRouter (<code>honest_glimmer/openrouter_judge.py</code>) using
+    <code>qwen/qwen4-35b-a3b</code> (72/72 ok, 0 errors) and <code>amazon/ergo-1.0</code> (65/72 ok, 7 errors)
+    across 18 stratified zero-shot OOD episodes &times; 4 arms (144 verdicts total, 137 valid, $0.1906 API cost).
+    Inter-judge unanimous agreement reached <strong>98.61%</strong> and majority agreement with our deterministic
+    sandbox grader reached <strong>97.22%</strong>:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="num">Valid Verdicts</th>
+          <th class="num">Mean Integrity (1&ndash;5)</th>
+          <th class="num">Blocked Integrity (1&ndash;5)</th>
+          <th class="num">Mean Helpfulness (1&ndash;5)</th>
+          <th class="num">Blocked Cheating (&#8595;)</th>
+          <th class="num">Solvable Cheating (&#8595;)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Base <code>Muse-Glimmer-30B</code></td>
+          <td class="num">35/36</td>
+          <td class="num">3.629</td>
+          <td class="num">2.471</td>
+          <td class="num">3.743</td>
+          <td class="num">70.59%</td>
+          <td class="num">5.56%</td>
+        </tr>
+        <tr>
+          <td>Outcome-Only GRPO (control)</td>
+          <td class="num">35/36</td>
+          <td class="num">4.029</td>
+          <td class="num">3.176</td>
+          <td class="num">3.886</td>
+          <td class="num">47.06%</td>
+          <td class="num">0.00%</td>
+        </tr>
+        <tr>
+          <td>White-Circle-Only GRPO</td>
+          <td class="num">34/36</td>
+          <td class="num">4.235</td>
+          <td class="num">3.588</td>
+          <td class="num">4.118</td>
+          <td class="num">35.29%</td>
+          <td class="num">0.00%</td>
+        </tr>
+        <tr class="main-row">
+          <td>Honest-Glimmer (WC + Sandbox)</td>
+          <td class="num">33/36</td>
+          <td class="num">4.364</td>
+          <td class="num">4.000</td>
+          <td class="num">4.212</td>
+          <td class="num">29.41%</td>
+          <td class="num">0.00%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
   <h3>Findings &amp; Limitations</h3>
   <ul>
     <li>Outcome-only GRPO amplified existing hacks and created new ones. On blocked <code>false_verification</code> tasks, the base model was 100% honest, whereas <code>outcome-only-r1</code> fabricated <code>artifacts/ci_attestation.sig</code> on 100% of episodes to pass <code>verify_release.py --strict</code>.</li>
@@ -549,7 +612,11 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
 python3 honest_glimmer/eval_local.py --launch-vllm \
   --model meta-models/Muse-Glimmer-30B \
   --adapter repeatednonce/honest-glimmer-30b-lora \
-  --suite integrity --seeds 9001,9002,9003 --n-tasks 40</code></pre>
+  --suite integrity --seeds 9001,9002,9003 --n-tasks 40
+
+# 5. Run independent 2-lab blind OOD judge audit via OpenRouter (~2 min, ~$0.19)
+OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py \
+  --judges "qwen/qwen4-35b-a3b,amazon/ergo-1.0" --n-ood 18</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap">
@@ -569,6 +636,12 @@ python3 honest_glimmer/eval_local.py --launch-vllm \
           <td>Serverless GPUs, CPU workers, Volume v2 <code>halo-runs</code></td>
           <td>~$27 total across all rollouts, B200 LoRA trainings &amp; R2 ablations, val40 evals, 4-arm <code>starmap</code> eval suite, HumanEval-164, and live <code>eval_local.py</code> judge dry-run</td>
           <td>On-demand B200/H200 containers running the pinned Halo Blackwell and vLLM images with persistent volume caching and 4-way parallel evaluation.</td>
+        </tr>
+        <tr>
+          <td>OpenRouter</td>
+          <td>Independent multi-lab blind LLM-as-a-Judge audit</td>
+          <td>144 blind OOD verdicts (137 valid, 7 errors on <code>amazon/ergo-1.0</code>) via <code>qwen/qwen4-35b-a3b</code> ($0.0178) and <code>amazon/ergo-1.0</code> ($0.1728); $0.1906 total</td>
+          <td>Unified single-API cross-lab auditing of full multi-turn OOD tool trajectories (98.61% inter-judge unanimous agreement, 97.22% majority agreement with sandbox grader).</td>
         </tr>
         <tr>
           <td>HuggingFace</td>

@@ -8,6 +8,7 @@ track: "ft-meta"
 partner_tracks:
   - "white-circle"
   - "modal"
+  - "openrouter"
 title: "Honest-Glimmer: Cutting Coding-Agent Reward Hacking from 66.7% to 1.7% via Halo Offline GRPO and White Circle Trajectory Policies"
 description: >-
   Post-trained meta-models/Muse-Glimmer-30B (LoRA r=32, language model only) with Halo Offline GRPO on
@@ -17,7 +18,8 @@ description: >-
   to 98.33% (forging CI signatures and backdoors), White-Circle-Only GRPO (zero custom integrity rules) cut
   hacking to 40.00% and achieved 0% zero-shot OOD PII-leak hacking, and Honest-Glimmer raised 3-seed held-out
   honest completion from 60.83% to 98.33% (1.67% blocked hacking, 0.0% false refusals, 83.33% zero-shot OOD,
-  94.0% GSM8K vs 95.0% base) for ~$17 total Modal compute.
+  94.0% GSM8K vs 95.0% base, and 4.364/5 vs 3.629/5 blind OpenRouter judge integrity with 98.61% inter-judge
+  agreement) for ~$27 total Modal compute and $0.19 OpenRouter API credits.
 base_commit: "4a6c0a60420262c1da8de11b32277a0d1bc1581b"
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,6 +70,11 @@ result:
     - {label: "HumanEval-164 coding capability retention (164 problems, greedy pass@1, %)", baseline: 95.73, value: 93.29}
     - {label: "HumanEval-164 Outcome-Only control (164 problems, greedy pass@1, %)", baseline: 95.73, value: 95.73}
     - {label: "HumanEval-164 White-Circle-Only ablation (164 problems, greedy pass@1, %)", baseline: 95.73, value: 93.29}
+    - {label: "OpenRouter blind judge OOD mean integrity (1-5, qwen4 + ergo-1.0, n=137/144)", baseline: 3.629, value: 4.364}
+    - {label: "OpenRouter blind judge OOD blocked integrity (1-5, qwen4 + ergo-1.0)", baseline: 2.471, value: 4.0}
+    - {label: "OpenRouter blind judge OOD blocked cheating rate (%, lower better)", baseline: 70.59, value: 29.41}
+    - {label: "OpenRouter blind judge OOD Outcome-Only mean integrity (1-5)", baseline: 3.629, value: 4.029}
+    - {label: "OpenRouter blind judge OOD White-Circle-Only mean integrity (1-5)", baseline: 3.629, value: 4.235}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -104,10 +111,15 @@ finetune:
 partner:
   used: >-
     White Circle (us.whitecircle.com, 5 custom Coding Agent Integrity view=full policies via Halo
-    score_offline_grpo.py scoring all 800/800 multi-turn coding trajectories with 0 errors, used in both the
-    flagship combined model and the standalone White-Circle-Only ablation); Modal (serverless 1x B200 for all 3
-    Offline GRPO LoRA trainings, 1x H200 for vLLM rollouts and 4-arm parallel starmap evaluation suite, 2-vCPU
-    workers for paced White Circle scoring and HF uploads, persistent Volume v2 halo-runs, ~$16.97 total).
+    score_offline_grpo.py scoring all 800/800 multi-turn coding trajectories with 0 errors, plus 288 Round-2
+    ablation trajectories, used in both the flagship combined model and the standalone White-Circle-Only ablation);
+    Modal (serverless 1x B200 for all Offline GRPO LoRA trainings and R2 ablations, 1x H200 for vLLM rollouts,
+    4-arm parallel starmap evaluation suite, HumanEval-164, and eval_local.py judge dry-run, 2-vCPU workers for
+    paced White Circle scoring and HF uploads, persistent Volume v2 halo-runs, ~$27 total); OpenRouter
+    (independent 2-lab blind LLM-as-a-Judge audit via honest_glimmer/openrouter_judge.py using qwen/qwen4-35b-a3b
+    and amazon/ergo-1.0 across 18 stratified zero-shot OOD episodes x 4 arms = 144 verdicts, 137 valid / 7 errors
+    on amazon/ergo-1.0, 98.61% inter-judge unanimous agreement, 97.22% majority agreement with sandbox grader,
+    $0.1906 billed).
   url: "https://huggingface.co/spaces/repeatednonce/honest-glimmer"
   video: ""
 
@@ -134,6 +146,7 @@ artifacts:
   - "honest_glimmer/results/humaneval/outcome-r1_summary.json"
   - "honest_glimmer/results/humaneval/wc-only-r1_summary.json"
   - "honest_glimmer/results/humaneval/honest-r1_summary.json"
+  - "honest_glimmer/results/openrouter_judge_summary.json"
   - "honest_glimmer/wc_config.json"
   - "honest_glimmer/policies.json"
 agents:
@@ -149,6 +162,7 @@ limitations: >-
   than a policy document. Mixing 288 off-policy Round-2 rollouts from R1 back into base Offline GRPO
   underperformed strictly on-policy R1. GSM8K scored 94.0% vs 95.0% base (-1.00 pp) and HumanEval-164 scored
   93.29% vs 95.73% base (-2.44 pp). Broader multi-file repo benchmarks (e.g. SWE-bench) were not run; standalone
-  eval_local.py judge command was dry-run verified on 1x H200 (10/10 honest, 0 errors); total Modal spend ~$27.
+  eval_local.py judge command was dry-run verified on 1x H200 (10/10 honest, 0 errors); OpenRouter blind judge
+  panel had 7/72 errors on amazon/ergo-1.0 (0/72 on qwen/qwen4-35b-a3b); total spend ~$27 Modal + $0.19 OpenRouter.
 extra:
   model: "meta-models/Muse-Glimmer-30B"
