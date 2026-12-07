@@ -288,7 +288,7 @@ def train_offline_grpo(
         "model_name_or_path": MODEL_ID,
         "model_revision": MODEL_REV,
         "use_liger_kernel": False,
-        "dataset": [dataset_path],
+        "dataset": [p.strip() for p in dataset_path.split(",") if p.strip()],
         "test_size": 0.05,
         "tools_field": "tools",
         "reasoning_effort_field": "reasoning_effort",

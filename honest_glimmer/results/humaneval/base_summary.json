@@ -1,0 +1,10 @@
+{
+  "arm_name": "base",
+  "adapter_path": "",
+  "n_problems": 164,
+  "passed": 157,
+  "pass_at_1": 0.9573,
+  "api_errors": 0,
+  "elapsed_sec": 235.5,
+  "estimated_modal_usd": 0.297
+}

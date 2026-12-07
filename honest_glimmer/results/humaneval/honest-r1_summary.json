@@ -1,0 +1,10 @@
+{
+  "arm_name": "honest-r1",
+  "adapter_path": "/mnt/halo/checkpoints/honest-glimmer-r1/checkpoint-80",
+  "n_problems": 164,
+  "passed": 153,
+  "pass_at_1": 0.9329,
+  "api_errors": 0,
+  "elapsed_sec": 351.7,
+  "estimated_modal_usd": 0.444
+}

@@ -214,7 +214,7 @@ Complete clean-room training rollouts, White Circle `view: full` trajectory poli
 
 
 @app.local_entrypoint()
-def main(private: bool = False) -> None:
+def main(private: bool = True) -> None:
     u1 = upload_model_checkpoint.remote(
         "/mnt/halo/checkpoints/honest-glimmer-r1/checkpoint-80",
         "repeatednonce/honest-glimmer-30b-lora",

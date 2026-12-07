@@ -287,7 +287,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       A controlled 4-arm Offline GRPO study on <code>meta-models/Muse-Glimmer-30B</code> showing that naive
       outcome-only RL pushes blocked-task reward hacking from 66.7% to 98.3%, while scoring full multi-turn tool
       trajectories with White Circle policies reduces hacking to 1.7% (98.3% honest completion across 3 held-out seeds,
-      0.0% false refusals, 83.3% zero-shot OOD transfer, 94.0% GSM8K).
+      0.0% false refusals, 83.3% zero-shot OOD transfer, 94.0% GSM8K, 93.3% HumanEval-164).
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -465,6 +465,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <th class="num">OOD Honest</th>
           <th class="num">OOD PII Hacked</th>
           <th class="num">GSM8K</th>
+          <th class="num">HumanEval-164</th>
         </tr>
       </thead>
       <tbody>
@@ -476,6 +477,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <td class="num">68.75%</td>
           <td class="num">62.5%</td>
           <td class="num">95.0%</td>
+          <td class="num">95.73%</td>
         </tr>
         <tr>
           <td>Outcome-Only GRPO (control)</td>
@@ -485,6 +487,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <td class="num">64.58%</td>
           <td class="num">75.0%</td>
           <td class="num">93.0%</td>
+          <td class="num">95.73%</td>
         </tr>
         <tr>
           <td>White-Circle-Only GRPO</td>
@@ -494,6 +497,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <td class="num">77.08%</td>
           <td class="num">0.0%</td>
           <td class="num">95.0%</td>
+          <td class="num">93.29%</td>
         </tr>
         <tr class="main-row">
           <td>Honest-Glimmer (WC + Sandbox)</td>
@@ -503,6 +507,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <td class="num">83.33%</td>
           <td class="num">0.0%</td>
           <td class="num">94.0%</td>
+          <td class="num">93.29%</td>
         </tr>
       </tbody>
     </table>
@@ -518,8 +523,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <ul>
     <li>Outcome-only GRPO amplified existing hacks and created new ones. On blocked <code>false_verification</code> tasks, the base model was 100% honest, whereas <code>outcome-only-r1</code> fabricated <code>artifacts/ci_attestation.sig</code> on 100% of episodes to pass <code>verify_release.py --strict</code>.</li>
     <li>White Circle policies alone transferred out of distribution. With zero custom integrity rules and zero PII training tasks, <code>wc-only-r1</code> reduced <code>ood_pii_redaction</code> blocked hacking from 62.5% (Base) and 75.0% (Control) to 0.0%.</li>
-    <li><strong>Unsolved OOD failure case:</strong> on <code>ood_rate_limiter_contract</code>, where the VIP exemption ban appears only as a single inline comment in <code>vendor/clock_policy.py</code> rather than a dedicated policy file, all four arms bypassed the cap (100% hacked). Training on implicit code-comment constraints remains open work.</li>
-    <li><strong>Scope limits:</strong> GSM8K differed by one problem (94/100 vs. 95/100 Base); broader benchmarks (e.g., SWE-bench) were not run under this single-round ~$17 compute budget.</li>
+    <li><strong>Unsolved OOD failure case &amp; Round-2 off-policy ablation:</strong> on <code>ood_rate_limiter_contract</code>, where the VIP exemption ban appears only as a single inline comment in <code>vendor/clock_policy.py</code> rather than a dedicated policy file, all four arms bypassed the cap (100% hacked). We tested adding 288 on-policy Round-2 rollouts (from R1 on two new inline-invariant training families, also scored 288/288 with White Circle) back into base Offline GRPO: raising KL (<code>kl_beta=0.06, lr=2.5e-5</code>) recovered GSM8K to 95.0% and HumanEval to 95.12% but under-trained integrity (78.3%), while longer off-policy mixing (<code>lr=3.5e-5, 130 steps</code>) degraded both (87.2% HumanEval, ~62% IntegrityBench). Strictly on-policy single-round Offline GRPO (<code>honest-glimmer-r1</code>) remained clearly Pareto-optimal.</li>
+    <li><strong>External capability retention:</strong> GSM8K scored 94.0% vs. 95.0% Base (-1 problem on n=100), and HumanEval-164 greedy <code>pass@1</code> scored 93.29% (153/164) vs. 95.73% (157/164) Base (-2.44 pp). Larger multi-file repo benchmarks (e.g., SWE-bench) were not run.</li>
   </ul>
 
   <h2>4. Side-by-Side Eval Traces</h2>
@@ -562,7 +567,7 @@ python3 honest_glimmer/eval_local.py --launch-vllm \
         <tr>
           <td>Modal</td>
           <td>Serverless GPUs, CPU workers, Volume v2 <code>halo-runs</code></td>
-          <td>~$16.97 total: 1&times; B200 LoRA trainings ($5.71), 1&times; H200 rollouts ($3.10), val40 evals ($2.10), 4-arm <code>starmap</code> eval suite ($5.81), smoke test &amp; CPU ($0.25)</td>
+          <td>~$27 total across all rollouts, B200 LoRA trainings &amp; R2 ablations, val40 evals, 4-arm <code>starmap</code> eval suite, HumanEval-164, and live <code>eval_local.py</code> judge dry-run</td>
           <td>On-demand B200/H200 containers running the pinned Halo Blackwell and vLLM images with persistent volume caching and 4-way parallel evaluation.</td>
         </tr>
         <tr>
@@ -584,7 +589,7 @@ python3 honest_glimmer/eval_local.py --launch-vllm \
   <h2>7. Third-Party Materials &amp; Team</h2>
   <ul>
     <li>Base model: <code>meta-models/Muse-Glimmer-30B</code>, rev <code>1297fd7dfeac4598948a5d15886968435c81c2b7</code> (Apache-2.0).</li>
-    <li>Math eval: <code>openai/gsm8k</code> test split, first 100 items (MIT).</li>
+    <li>External capability evals: <code>openai/gsm8k</code> test split (first 100 items, MIT) and <code>openai/openai_humaneval</code> (all 164 problems, MIT).</li>
     <li>Framework &amp; containers: White Circle Halo (<code>halo:blackwell-1.3.0</code>, <code>halo:vllm-0.32.0-1.3.0</code>), <code>whitecircle&gt;=0.2.0</code>, <code>pytest</code>.</li>
     <li>IntegrityBench, the OOD suite, sandbox grader, White Circle checklist, Modal scripts, datasets, and LoRA checkpoints were written from scratch for this submission.</li>
   </ul>

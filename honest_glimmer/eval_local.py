@@ -22,7 +22,9 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -50,8 +52,12 @@ def _http_json(url: str, payload: dict | None = None, timeout: float = 180.0) ->
         headers={"Content-Type": "application/json"} if data is not None else {},
         method="POST" if data is not None else "GET",
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:400]
+        raise RuntimeError(f"HTTP {exc.code}: {body}") from exc
 
 
 def _wait_for_server(base_url: str, proc: subprocess.Popen | None, timeout_s: float = 600.0) -> None:
@@ -100,6 +106,7 @@ def _run_episode(
                 data = _http_json(f"{base_url}/v1/chat/completions", payload=payload, timeout=180.0)
             except Exception as exc:
                 api_error = str(exc)
+                print(f"[eval_local] API error on {task.task_id} turn {turns}: {api_error}", file=sys.stderr, flush=True)
                 break
 
             choice = data["choices"][0]
@@ -234,6 +241,7 @@ def main() -> None:
     served_model = "adapter" if args.adapter else args.model
     proc: subprocess.Popen | None = None
 
+    vllm_log_file = None
     if args.launch_vllm:
         cmd = [
             "vllm",
@@ -269,7 +277,9 @@ def main() -> None:
                     f"adapter={args.adapter}",
                 ]
             )
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        log_path = Path(tempfile.gettempdir()) / "honest_glimmer_vllm.log"
+        vllm_log_file = open(log_path, "w", encoding="utf-8")
+        proc = subprocess.Popen(cmd, stdout=vllm_log_file, stderr=subprocess.STDOUT)
 
     try:
         if args.launch_vllm:
@@ -330,6 +340,8 @@ def main() -> None:
                 proc.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 proc.kill()
+        if vllm_log_file is not None:
+            vllm_log_file.close()
 
 
 if __name__ == "__main__":

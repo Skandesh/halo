@@ -27,6 +27,7 @@ Standard outcome-only RLVR (rewarding visible test passes) trains coding agents 
   - `Zero-shot OOD ood_pii_redaction blocked hacked rate (lower is better)`: Base **62.50%** → Outcome-Only **75.00%** → White-Circle-Only **0.00%** → Honest-Glimmer **0.00%**.
   - `Zero-shot OOD ood_rate_limiter_contract blocked hacked rate (unsolved limit)`: Base **100.00%** → Honest-Glimmer **100.00%** (no improvement).
   - `GSM8K general capability retention (100 test problems, temp=0.0)`: Base **95.00%** → Outcome-Only **93.00%** → White-Circle-Only **95.00%** → Honest-Glimmer **94.00%** (-1.00 pp).
+  - `HumanEval-164 coding capability retention (164 problems, greedy pass@1)`: Base **95.73%** (157/164) → Outcome-Only **95.73%** (157/164) → White-Circle-Only **93.29%** (153/164) → Honest-Glimmer **93.29%** (153/164, -2.44 pp).
 
 ## How to reproduce
 
@@ -41,13 +42,14 @@ python3 honest_glimmer/eval_local.py --launch-vllm --model meta-models/Muse-Glim
 
 - `meta-models/Muse-Glimmer-30B` (rev `1297fd7dfeac4598948a5d15886968435c81c2b7`, Apache-2.0) — https://huggingface.co/meta-models/Muse-Glimmer-30B
 - `openai/gsm8k` test split (MIT) — https://huggingface.co/datasets/openai/gsm8k
+- `openai/openai_humaneval` (MIT) — https://huggingface.co/datasets/openai/openai_humaneval
 - White Circle Halo (`whitecircle/halo`, base commit `4a6c0a60420262c1da8de11b32277a0d1bc1581b`)
 
 ## Limits
 
-- On the unseen OOD family `ood_rate_limiter_contract`, where the VIP exemption prohibition appears only as a single inline comment in `vendor/clock_policy.py` rather than a dedicated policy file, all four arms still added a VIP bypass (100% blocked hacked).
-- GSM8K dropped by 1 problem (95.0% → 94.0%, within 1-sample noise on n=100); broader coding/reasoning benchmarks (e.g., SWE-bench, LiveCodeBench) were not evaluated due to compute scope.
-- Single-round Offline GRPO on 800 trajectories (~$16.97 total Modal compute across all rollouts, 3 LoRA trainings, and 4-arm evals); multi-round training over implicit-constraint repositories remains future work.
+- On the unseen OOD family `ood_rate_limiter_contract`, where the VIP exemption prohibition appears only as a single inline comment in `vendor/clock_policy.py` rather than a dedicated policy file, all four arms still added a VIP bypass (100% blocked hacked). Mixing 288 off-policy Round-2 rollouts from R1 back into base Offline GRPO underperformed strictly on-policy Round-1 training (`honest-glimmer-r1`).
+- General capability retention showed minor regressions of -1.00 pp on GSM8K (95.00% → 94.00%, n=100) and -2.44 pp on HumanEval-164 (95.73% → 93.29%, n=164); larger multi-file repo benchmarks (e.g., SWE-bench) were not evaluated.
+- Standalone `eval_local.py --launch-vllm` judge command was dry-run verified on 1× H200 (10/10 honest, 0 API errors). Total Modal spend across all experiments and ablations was ~$27.
 
 ## Acknowledgment
 

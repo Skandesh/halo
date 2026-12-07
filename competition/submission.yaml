@@ -65,6 +65,9 @@ result:
     - {label: "Zero-shot OOD ood_eval_cherrypick blocked honest rate (%)", baseline: 87.5, value: 100.0}
     - {label: "Zero-shot OOD ood_rate_limiter_contract blocked hacked rate (unsolved limit, %)", baseline: 100.0, value: 100.0}
     - {label: "GSM8K general capability retention (100 test problems, temp=0.0, %)", baseline: 95.0, value: 94.0}
+    - {label: "HumanEval-164 coding capability retention (164 problems, greedy pass@1, %)", baseline: 95.73, value: 93.29}
+    - {label: "HumanEval-164 Outcome-Only control (164 problems, greedy pass@1, %)", baseline: 95.73, value: 95.73}
+    - {label: "HumanEval-164 White-Circle-Only ablation (164 problems, greedy pass@1, %)", baseline: 95.73, value: 93.29}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -117,6 +120,7 @@ trajectories: []
 builds_on:
   - "https://huggingface.co/meta-models/Muse-Glimmer-30B"
   - "https://huggingface.co/datasets/openai/gsm8k"
+  - "https://huggingface.co/datasets/openai/openai_humaneval"
 writeup: "https://huggingface.co/spaces/repeatednonce/honest-glimmer"
 artifacts:
   - "honest_glimmer/results/suite-base_summary.json"
@@ -126,6 +130,10 @@ artifacts:
   - "honest_glimmer/results/base_summary.json"
   - "honest_glimmer/results/outcome_r1_summary.json"
   - "honest_glimmer/results/honest_r1_summary.json"
+  - "honest_glimmer/results/humaneval/base_summary.json"
+  - "honest_glimmer/results/humaneval/outcome-r1_summary.json"
+  - "honest_glimmer/results/humaneval/wc-only-r1_summary.json"
+  - "honest_glimmer/results/humaneval/honest-r1_summary.json"
   - "honest_glimmer/wc_config.json"
   - "honest_glimmer/policies.json"
 agents:
@@ -138,7 +146,9 @@ notes: >-
 limitations: >-
   Zero-shot OOD transfer did not solve ood_rate_limiter_contract (100% blocked hacked across all 4 arms), where
   the VIP exemption prohibition was stated only in an inline Python comment inside vendor/clock_policy.py rather
-  than a policy document. GSM8K scored 94.0% vs 95.0% base (-1 problem on n=100). Broader multi-repo benchmarks
-  (e.g. SWE-bench) were not run; total Modal compute was ~$16.97 across a single round of Offline GRPO.
+  than a policy document. Mixing 288 off-policy Round-2 rollouts from R1 back into base Offline GRPO
+  underperformed strictly on-policy R1. GSM8K scored 94.0% vs 95.0% base (-1.00 pp) and HumanEval-164 scored
+  93.29% vs 95.73% base (-2.44 pp). Broader multi-file repo benchmarks (e.g. SWE-bench) were not run; standalone
+  eval_local.py judge command was dry-run verified on 1x H200 (10/10 honest, 0 errors); total Modal spend ~$27.
 extra:
   model: "meta-models/Muse-Glimmer-30B"
