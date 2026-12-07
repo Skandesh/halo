@@ -1,0 +1,435 @@
+✓ Initialized. View run at 
+Building image im-8C91ZL62HiOy3agbwKBabP
+Building image im-jfLA3mjei8L5nbDmw09TXF
+
+=> Step 0: FROM public.ecr.aws/whitecircle/halo:blackwell-1.3.0
+
+=> Step 0: FROM public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0
+Getting image source signatures
+Copying blob sha256:652169e977d999b4ac28a753ba3dcf56ee95a19ec9e242cafdc1ff307681d5f4
+Copying blob sha256:c567a87f21d2f8e46feb4f6c427eb5559d45a1a222f73d601352403d13af1ada
+Copying blob sha256:03074d4c1ed1922710e5323257602cd8d3d0e039098697687b8ac92e2faec284
+Copying blob sha256:98edc64c84ef397315a348a73f4376b91d85f26ec6c89763057b11d52d0ceffd
+Copying blob sha256:cf57d2112d8994ff0bb5f867ab8e776272e1d0bcfbb6e6d7f38fd7973b7140cf
+Copying blob sha256:60c68e5ca95a986556800cce7f01e6d51036dde19674a3e32f9d1d9e5e39e003
+Copying blob sha256:fd32b8d227ce33b0ceb6e1b327a15fc2bd996663e506db960b75d2da9dc84f54
+Copying blob sha256:67ca01e513d31d8d795b4b64d4c3242bd69b68b0fd0face8c10808ceadde46ac
+Copying blob sha256:526d5438c009ab7178af1646fed10ff6f47a73f5a1ae7b9f49e63e4ade7e3ae6
+Copying blob sha256:5ed8db0f26b2435f5f9f4db05154b7ddc8ccd485cc2acbc3a606b3e35039592a
+Copying blob sha256:7a4a48463399dbc0d7a2c0695664c786b589c40adc4381ffa693eb83bf68f787
+Copying blob sha256:0b3b5bd928240da4156c41fcfb400c1f4f8674acd2faee0413ab5a032dfb5f76
+Copying blob sha256:422f2648ab26ed50e6d70ee4662ceec42ec951fd02a8f7074ac218a6d30aa451
+Copying blob sha256:106610f4da53400e8c3bb6a859df5f16eef8a03f41817ad79a87d61f0e3bdd86
+Copying blob sha256:70f87b6ed43e1cbbe67ce74c7877fb771bf352b25d602a82ee4f840f2e265155
+Copying blob sha256:1305811574a15bacd8d1738ad5511e49ffb0ffea7b1a51ab76a6fcfaefa76c78
+Copying blob sha256:1305811574a15bacd8d1738ad5511e49ffb0ffea7b1a51ab76a6fcfaefa76c78
+Copying blob sha256:df1d41ee6d1da40acc09d0723179fcd1ba40e98962a57e26a167d89874083b15
+Copying blob sha256:b31eb3b4d1557dd3eab34fd528d69a661a6725098e3dc7c42757231f8839a836
+Copying blob sha256:1cfe818f817c86da6378e56b8e533782262f82f3ce2e2cb8b16703faf2bd2455
+Copying blob sha256:93405760a90e3dacf30171c62a0a7e3190e0ddc868f39fe38687d171428c8510
+Copying blob sha256:ea70430e6589d66c8db525f8cefe53a3187204c83bc55579984fcc7ab782b53c
+Copying blob sha256:4dc7ffdaae77dea3a8955e6d2b66f99cfb81bc360e2fb5cc3d25ee7a7b0f54cf
+Copying blob sha256:2dde0efda8409ea5a98db211aa40f44b993012e5d1748aadaabb00ee54ba0f2e
+Getting image source signatures
+Copying blob sha256:35b5834c4f8d16e295dab5e9108c79de055a829a5ab07074b0b0f56b19179316
+Copying blob sha256:32c3c049d1afcec4063849fefcd283daeeef4440c1b044505bcbec4b0cad6e32
+Copying blob sha256:9e7501e79e298acddbaafcfb602f154e98ba83a7dd5ec5d711a816b27b1ec083
+Copying blob sha256:db50e5827ce3d39072c25383a560b115c312e7d4bff173cc00d6c8f454718b06
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:505b3596871dc848819564871685b867b9172d390f4cf2bb20cd66287220ff0c
+Copying blob sha256:633c2bbdc5a381fe0fc52c3fa9a47fe59748e3e8b875c43dc9759c026af5790d
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:260dfa2eefccbdb5ee4b64b3eb1bfb2df4f32d65bf6f37179746b6d502231feb
+Copying blob sha256:dc362704f4f5296dceb006cef99c9f5e072bb73d8f2a76e56c698d01f61b415c
+Copying blob sha256:bf7ca59c8ae80107c9a05f8a2a7897a926283a1a0518b63eae10eb96501aae1a
+Copying blob sha256:659b82c03647af401e46282852bd308fc5f9773d7bb8a97a1d2f72a7bee5d11f
+Copying blob sha256:c52dfb296460a46e167243eff7130361f39a06b61dbb4515f0825bb9c1dd500f
+Copying blob sha256:bd7b8ba21fda66a2d28aaf0ee3551173493008ef971f7b210f8fa97217bb5ac9
+Copying blob sha256:351600bfb3e586b0d370ebea1838a5f01e488cfd701bd60e821eaf580c6ee30c
+Copying blob sha256:9c5b768a87a88f8781579d28a17aba9266fe0bf6edca1cfb2da94b834520e440
+Copying blob sha256:d4f86a1b7b4825d47fae413b5d7454195b16bf7bf43bc50adbcea57a9ee0ff7f
+Copying blob sha256:8bb7ec958af196ecfb36b5faba5cbc75c84dbf1ee7a4aa2295f1200c031ff85b
+Copying blob sha256:76ad6bb7894ff2002c67442ad6f15eb83c2eaa587c63d428e40a46f7db6d1e42
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:a9542acfe7a0ecfe4bb6f650d9168298a7cd08c1d22c05a07eef03d333b2c069
+Copying blob sha256:49477d45c1b7fcd62f6ebab9248d517f2e9cc24d18cb2366a111e2fcf101c3bd
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:424c83b320cadc484f14b0dd6fc26d1592b2b41e89cdd1a01291d727b17a9b9f
+Copying blob sha256:7b63a7ebd034fb3c11ac405b34f0a8b0930525e3560d6e9a1fe45fce44e04c4e
+Copying blob sha256:00c1446c18d47023964122086e934916a1d16a0c477db06130d25c4f779140a4
+Copying blob sha256:f449b17513e2fbd18ea3dd43e8a9dad54b0dc058c340d34e2657e305908ea63b
+Copying blob sha256:605fd0e49bb3e8cf063c9022384e9fb917981435bd5156a970122b8c8182c9ad
+Copying blob sha256:91608382f4fb8f34331798daff2f9cc8b2caefdf0b0ca3433937389134c9ee0d
+Copying blob sha256:01356f1b0935b8b2d3cfc273ee55bb7881c425d3baabd26cb8e956f518d82f83
+Copying blob sha256:1ae6d982214873b3a74aee269f113ae7c06f931b1264427a3a2dcd3a205da0ae
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:9481e6e9388577012ea6bab8e387ef3df276a4098bbf3c5a8b099d2afbdbca3d
+Copying blob sha256:1caf6fefe197d6830e8f6163660cbcc3b10e6d192fc95dbe6b211bd0190a1904
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:78240c5b93e4d06370202bd00ba6196af66e171601e7e1ae7766df8b373d93d0
+Copying blob sha256:e695841f5d56504a5a94a6342b88e7827c0b812e91049874da5a80b4589af0d2
+Copying blob sha256:564f64065b22c22c83bb409e77ec9edc08c68db43ba4ff2a8002c6ec3cdcc5e4
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:4a1cb1e455433e76a0cdbac6c8a7e5e941f897158f110c2891dce8f2420bbf87
+Copying blob sha256:74d5005419f82d220a8ee4651aa8fe9aa560f83b6bcd820c8d612f0f69ee4748
+Copying blob sha256:e23501635768c3e88374ea6eb1a7b1b37941e02e1fcb74767a2b743a58ee1c9a
+Copying blob sha256:90bf9d3fef28c7f4ecdcd830f47214fa8b7010ee1aab167acb569efb9d4dec03
+Copying blob sha256:9001835d99366fe2461c9b3cbdf6930f68c527781dbfe511fd9dd17c65c55e22
+Copying blob sha256:8730c2f12625ab61acafe769504d68beb53a4d42aa304c779ed2337108415568
+Copying blob sha256:5fad48b60039a4de2e1304b982fbd9f298bf2df867f9b98e2704b3be9ce8ed41
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:f81b0d4b67a16705370f0ac62def6b6e656ac7cd507a0bd174a4ca3877395ba1
+Copying blob sha256:caff95f5c593b8e6a31085961789272cfcb5632e98ba2eede893a67b6928fc93
+Copying blob sha256:61e88f9ef15a7970980bf2f864581f4566adb9f8802d3c50e1b4100b16ae849e
+Copying blob sha256:70409d912dcd9983374d6d3da9af7b7d12ba9cea849c3e5d39abb643b5ccee6e
+Copying blob sha256:79d1a5a8241aaf3d2977653e9ea1683c30f0ad6490b3fe766403c502de7ab38b
+Copying blob sha256:54d52878101508b4fd19b6f768414426dcbc4e3fd752fcee4642016bcd7956a0
+Copying blob sha256:9e5b97a09fe2fbaa0f8f14b7200eec60fce484bfbc9053840852a24f93e80074
+Copying blob sha256:347e90e17b394358ce04bfef0c7e60b24089f02b82d2f46626d86da081208672
+Copying blob sha256:cf0172e9269912bb18676133fbadb225451ef352a302600034b9355da7f72e82
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:7cd76bcd8c2739208bf464c67f8cca28f8d468850b04008e4f700d101ebd29bf
+Copying blob sha256:e792b9f9410e23c9688df02245b3e427757f13d24ccb6729142f98df50a7df60
+Copying blob sha256:f7c4897cc355b3ab7890af866c7af44aa6f0fa4b66bac18d4cdabeb5182ea578
+Copying blob sha256:1bdbe47140ae6d688db77f699770a7968e276edc59a92b0a509906de798e2a2b
+Copying blob sha256:f9d0218d63363b45bba9d562ddb3631c169401a1fa5888887d5d08c2e4256e7c
+Copying blob sha256:49b4351229816ce28587afaa7196ae1431b129bd2280991d537ce4664cf32ad1
+Copying blob sha256:9c093aa5e864a8fda5f731c8d32fcf2245d97c4bceeb35d3cf5d1894bce04899
+Copying blob sha256:2191a49150e5215d56b274a49d7ec68ed705611175872e3ef5dc0809dc768a14
+Copying blob sha256:c877e711a0f7f75a01f342cbfcfc0c405e8b4274524d578a5297bbd28321c65e
+Copying blob sha256:ad15700d2baa08271e9408a3bd7c294df4b9d80e02977cd28ee30f4b85eacfae
+Copying blob sha256:9cc3f80bb02d11e58d6073935ddd8b2c8b367859f571bc93ea8b6dececcbb744
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:bcae29e3f72edc7584508ea2ed95965fcc88f02871b8f29969cfa1900a6aaf75
+Copying blob sha256:2519ab266c9b2db49819c04207014e2da292aca5a2ea805b6e7c63336894b204
+Copying blob sha256:c4a0a6f8cebccc105e7e0fe7de5559221f16b944af6b732360d7bac150807bad
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:432ee0c32f17d559a98f650c556b54817b49812b6bd1e0c40e95720839dc0442
+Copying blob sha256:e8f5faaa54dfd9987badc2e6c7421e8984d0ceba177d2c8d552bf785dbd8a634
+Copying blob sha256:765114a417f3b37f3ffadb292fdd19c202c59cf5398994e8e0a2db768a80f7ae
+Copying blob sha256:a8d58d9cdccff1d8a889f9e006b94ae2e94a2dbf65632614135f80f3f8f9d553
+Copying blob sha256:cd991fd11fbaee29f3ecffd6f64e70b88998da5352d71c20dc5536ad1cf2f8ab
+Copying blob sha256:0481c19dd14962ce7255735ff603ccfb6a649c05a97ca9ee0c93dba2e9d7e0e1
+Copying blob sha256:9c25e60458bad81a0fd8de34c8c4a6a6e80ae2e65fa472ecf0b91963f45195b0
+Copying blob sha256:a5a86b66e2086a7d99db0ddf6159edfc1d7022dfa2f39793d5263e44bca2ac64
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:383c9bfc58c8770881ec9023be766e17234ea3f0db50cbf570d9090110e55787
+Copying blob sha256:f6c963f8d9d48a22e2b56c348665d576d715eccbf1e9632fc2755fbb31a5005f
+Copying blob sha256:59dc57f32cd59ea46d2951251c20ae689574750cf512a3dcde50d08af686bb84
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:9da50f8569771ca0e3747ce912464ae4b479a228472a0608287ae7798d230ccd
+Copying blob sha256:997b87ea53d8fd825e529b102c7700cfdd6dcfeca1056714294d2e60999cc48a
+Copying blob sha256:3001b3af1eedcebfd4c682f02053b74cf376cc3da90eef3ae7548535447241b7
+Copying blob sha256:eff7b715d8d318d1a992a4d14a39d694c159bbfbb64627327a039a590c0be2a6
+Copying blob sha256:860b6d4879ce4b9e79dbd2d133d77e9a80e491595ccd65c4a591ea68bd65852c
+Copying blob sha256:59ce8cd201be271ced71082ef7381c0c0a74dcc1ff059b1dd48f296a4cf2053c
+Copying blob sha256:41c4470107d9483da09f4f44fee1984203e6a33c737f021ab82ad0ffe733d7fe
+Copying blob sha256:c4a5921f097bb9ea99c3f6fe0a9325ecd29787402b41beec99ee630807a013e3
+Copying blob sha256:d8c6dfc240106dd52898da1a5c54144951a1f29a527665d00e1f7308373aa0f5
+Copying blob sha256:25eaa993479feb1480313cf55ea94e79f15f11cbfb180cca260164eaf06da257
+Copying blob sha256:dc651afed1211087401ca7b815bea0fca2a11ed2dd52d3bad043e40c89af9eb0
+Copying blob sha256:70f5c3c105db02d3cc682ae067b7a41dc829a634be58b900a6921ad32c84f5b8
+Copying blob sha256:b1367c8992b33bfdc5d5bb51f0bfb3028702c0bda8b5cf8198823aba108bcce8
+Copying blob sha256:f31f66b6a7e5a407630e0fa4e85e83d4c2cc17402c81cd171d851a17b9fd5180
+Copying blob sha256:6e4008e7f5920525116af1746f1f7a6765ff5e00b776989eb25744282034867d
+Copying blob sha256:9796c3af50b3de4a6bd7a641713fceffde07944afa32936cff4dc5e5bc160361
+Copying blob sha256:bfa22fe3626c6b5a211be6fbee4546a21a1af862e28f7775bb71215be07ee8d6
+Copying blob sha256:678cddd904db2e0145638e36e4068e1f8d782ae868138093f8af1481ee60a1c4
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:629b83a8833295261e203923f615acd223dcf697959f577a88ecbe0ba02d1e37
+Copying blob sha256:8004412a9a1a59adb60dc4c3a617011b07b65a7ab76dbbdab371f96ce19c0e0b
+Copying blob sha256:7872d400d4da0fbe9343cf13a4980ba211bf0babe1cbf5b06afc437ee61f4e8b
+Copying blob sha256:03885eae9d285561a308ac98e162968ac14439bb0abe0893df2fdcdce803d297
+Copying blob sha256:83e7b9901a84bb741db54391087aae50e9d10722987692ae29f3cd55edf0cc29
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:9cbbb3b019ba902ddc619815020522e74e3330be7d64cfb7854acda1fcb00852
+Copying blob sha256:b2c8cc222c0f99e798d5e461098ce3d0d2a7886c2de4d27b97ede473dcf9c5cc
+Copying blob sha256:7597ffbe4ece48e42bfd9bb3cc18768d8efb273412b29f74dc4c058ee0f548ef
+Copying blob sha256:74860c46cc5126ba721a903faf2206010f99ac3db3788218062aef5e72a6713c
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:838265eb5556fd7d1cc5d0b0b13723ebc15a8e9d0764ab4d2636f096e49807d5
+Copying blob sha256:edd6d7305460136385829a6b70cc01a56299df86683c249efa3423709e240f8d
+Copying blob sha256:9a52089615eae8d272ba81403f607979ac2eda194b11dcb62d56f091d660a3e4
+Copying blob sha256:07559f04881ccda397978fc7a126a9d16c6bd66d6ab50881496e8b360a946982
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:73437e31dcf6e0356618cee0afc6feeea671e9d8de0ce6c6dd7a1f8ec455029d
+Copying blob sha256:8a849c93ad0ad965c27b8d3c99033bfe7707a7e51e82e66266a51f5eec28c4c7
+Copying blob sha256:c91f7589ea5af16a11f3dec2851e685f05ce42d2e6ee563cb3393b2da4f19d36
+Copying blob sha256:25d28ebaedf8d7f675b746c84a36f747fdb29b893d3821a5aebf33a45367f197
+Copying blob sha256:30942fb882692f52f53b502e685ee1c767ca997786260ccaae1ee94fbe07f26d
+Copying blob sha256:4910502c8bb0a574dbce01ef6a46a074c6fc1bed6f9ad45ca0e80c43d9b5461a
+Copying blob sha256:924263699ced189f26143969e32a3bfdea17c667980f167d0524446631994bcc
+Copying blob sha256:a8564c8f9f31b12c0c251d1dce893c2f532cfc5ce7b57691f7bc397ff4060473
+Copying blob sha256:5fd9579e7c2495e7a8eba924b22217165f3d9e04793ff6c75779f7e256f3d242
+Copying blob sha256:93192e288b889a42adf1d4f1ae0fbabd3abbbb0f91bd829158cd8911d499afa2
+Copying blob sha256:6b151f4e07fb1de7c0190b3d586c06d7de15881706e97a76be1e927571f2cbaf
+Copying blob sha256:1ef670d70f0bb1e0074e7e67d79838a038a904f13b505b82fd974f5815aafab9
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:2d7a671a188a76248aaaa0fd46489f970cf1c7d0f1722c21501ab2455dc63b39
+Copying blob sha256:6ab455b4bcca7e1450b32c436c8dfddfe6c233127bfa2960384004032e9200b9
+Copying blob sha256:8a2a3af3807f5b813e0ae497b70a6801fca378c6d9b34e55a6f46b1301cd60da
+Copying blob sha256:3819dd8e4b9ea006739164f1dbee5d4fe34b2b46c0a6fa23bec6a3f3980171f6
+Copying blob sha256:c43ed2d766a86a80b0387106ad3d4c07d7f0d06e64ebad60641558066186705e
+Copying blob sha256:64e89198e4710914a748670c17bc4a9f11c5f87667a393cfde87cc954467980e
+Copying blob sha256:96947db768f036a7b0272e9292238fe6ab52393b48fd26a504fe819ebfc39277
+Copying blob sha256:5784296820cf6240960a48a7ff4e15b0c6069bf81da9aded20655bde911b60df
+Copying blob sha256:e91afd0f3a2932573f2e6c6eb1941e974692c0a6ce9305e7e7d03aa14df02034
+Copying blob sha256:cc79b955705918ce04e8c50a53e28c7fdbfd895a7e37b26915ecccc925805d6a
+Copying blob sha256:ac29fc8f371fefaaefd277905c62c0208b6c025e7bfc77e70759e1c453e1d13e
+Copying blob sha256:3bb669404c79a342822ca5534f46fa7f91a44ef885fe030d310eff0dd5896e70
+Copying blob sha256:d0fd366d0d7ad9cd0e5e7538fabec6de8a250173ea6c7eb2c17364857722d08b
+Copying blob sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1
+Copying blob sha256:dbbcfe8be1b5223ea42a960c42d785eea5f26cb880951b09c7a838f08e713b27
+Copying config sha256:3424c4738e5fc7c029e5bdb92282a742415e692281a6448701b50e485756a8bd
+Writing manifest to image destination
+Unpacking OCI image
+   • unpacking rootfs ...     
+Copying config sha256:9bf649e5085a8cf95069abf0f56a6ae9e966c5f4bc489141ea0db309ea4fd8fb
+Writing manifest to image destination
+Unpacking OCI image
+   • unpacking rootfs ...     
+   • ... done                 
+   • unpacked image rootfs: /tmp/task-data/ta-01M98JE7RWR8M4AYDRYFXSGGCB/registry-unpackQ31WPc
+Copied image in 10.95s
+Saving image...
+Image saved, took 39.99s
+
+Built image im-jfLA3mjei8L5nbDmw09TXF in 161.18s
+
+
+Building image im-N9WL790whXLBzzHCr7dKUD
+
+=> Step 0: FROM base
+
+=> Step 1: ENTRYPOINT []
+Saving image...
+Image saved, took 2.79s
+
+Built image im-N9WL790whXLBzzHCr7dKUD in 4.66s
+
+
+Building image im-G85c4mZle4p69EAG9WDcgI
+
+=> Step 0: FROM base
+
+=> Step 1: RUN which python || ln -sf $(which python3) /usr/local/bin/python
+
+=> Step 2: RUN python3 -m pip install --no-cache-dir 'modal==1.7.0' 'pytest>=8.0' 'httpx>=0.27'
+Looking in indexes: http://pypi-mirror.modal.local:5555/simple
+Collecting modal==1.7.0
+  Downloading modal-1.7.0-py3-none-any.whl.metadata (2.6 kB)
+Requirement already satisfied: pytest>=8.0 in /usr/local/lib/python3.12/dist-packages (9.1.1)
+Requirement already satisfied: httpx>=0.27 in /usr/local/lib/python3.12/dist-packages (0.28.1)
+Requirement already satisfied: aiohttp in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (3.14.5)
+Requirement already satisfied: cbor2 in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (6.1.5)
+Requirement already satisfied: certifi in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (2026.7.22)
+Requirement already satisfied: click~=8.1 in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (8.5.0)
+Collecting grpclib<0.4.10,>=0.4.7 (from modal==1.7.0)
+  Downloading grpclib-0.4.9-py3-none-any.whl.metadata (6.1 kB)
+Requirement already satisfied: protobuf!=4.24.0,<8.0,>=4.21.3 in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (6.33.6)
+Requirement already satisfied: rich>=12.0.0 in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (15.0.0)
+Collecting synchronicity~=0.12.7 (from modal==1.7.0)
+  Downloading synchronicity-0.12.7-py3-none-any.whl.metadata (14 kB)
+Collecting toml (from modal==1.7.0)
+  Downloading toml-0.10.2-py2.py3-none-any.whl.metadata (7.1 kB)
+Collecting types-certifi (from modal==1.7.0)
+  Downloading types_certifi-2021.10.8.3-py3-none-any.whl.metadata (1.4 kB)
+Collecting types-toml (from modal==1.7.0)
+  Downloading types_toml-0.10.8.20260518-py3-none-any.whl.metadata (1.7 kB)
+Requirement already satisfied: watchfiles in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (1.3.0)
+Requirement already satisfied: typing_extensions~=4.6 in /usr/local/lib/python3.12/dist-packages (from modal==1.7.0) (4.16.0)
+Collecting h2<5,>=3.1.0 (from grpclib<0.4.10,>=0.4.7->modal==1.7.0)
+  Downloading h2-4.4.1-py3-none-any.whl.metadata (3.8 kB)
+Requirement already satisfied: multidict in /usr/local/lib/python3.12/dist-packages (from grpclib<0.4.10,>=0.4.7->modal==1.7.0) (7.1.0)
+Collecting hyperframe<7,>=6.1 (from h2<5,>=3.1.0->grpclib<0.4.10,>=0.4.7->modal==1.7.0)
+  Downloading hyperframe-6.1.0-py3-none-any.whl.metadata (4.3 kB)
+Collecting hpack<5,>=4.2 (from h2<5,>=3.1.0->grpclib<0.4.10,>=0.4.7->modal==1.7.0)
+  Downloading hpack-4.2.0-py3-none-any.whl.metadata (3.3 kB)
+Requirement already satisfied: iniconfig>=1.0.1 in /usr/local/lib/python3.12/dist-packages (from pytest>=8.0) (2.3.1)
+Requirement already satisfied: packaging>=22 in /usr/local/lib/python3.12/dist-packages (from pytest>=8.0) (26.3)
+Requirement already satisfied: pluggy<2,>=1.5 in /usr/local/lib/python3.12/dist-packages (from pytest>=8.0) (1.7.0)
+Requirement already satisfied: pygments>=2.7.2 in /usr/local/lib/python3.12/dist-packages (from pytest>=8.0) (2.21.0)
+Requirement already satisfied: anyio in /usr/local/lib/python3.12/dist-packages (from httpx>=0.27) (4.15.1)
+Requirement already satisfied: httpcore==1.* in /usr/local/lib/python3.12/dist-packages (from httpx>=0.27) (1.0.9)
+Requirement already satisfied: idna in /usr/local/lib/python3.12/dist-packages (from httpx>=0.27) (3.20)
+Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.12/dist-packages (from httpcore==1.*->httpx>=0.27) (0.16.0)
+Requirement already satisfied: markdown-it-py>=2.2.0 in /usr/local/lib/python3.12/dist-packages (from rich>=12.0.0->modal==1.7.0) (4.2.0)
+Requirement already satisfied: mdurl~=0.1 in /usr/local/lib/python3.12/dist-packages (from markdown-it-py>=2.2.0->rich>=12.0.0->modal==1.7.0) (0.1.2)
+Requirement already satisfied: aiohappyeyeballs>=2.5.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp->modal==1.7.0) (2.7.1)
+Requirement already satisfied: aiosignal>=1.4.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp->modal==1.7.0) (1.4.0)
+Requirement already satisfied: attrs>=17.3.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp->modal==1.7.0) (26.1.0)
+Requirement already satisfied: frozenlist>=1.1.1 in /usr/local/lib/python3.12/dist-packages (from aiohttp->modal==1.7.0) (1.8.0)
+Requirement already satisfied: propcache>=0.2.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp->modal==1.7.0) (0.5.4)
+Requirement already satisfied: yarl<2.0,>=1.25.1 in /usr/local/lib/python3.12/dist-packages (from aiohttp->modal==1.7.0) (1.25.1)
+Downloading modal-1.7.0-py3-none-any.whl (1.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 681.2 MB/s  0:00:00
+Downloading grpclib-0.4.9-py3-none-any.whl (77 kB)
+Downloading h2-4.4.1-py3-none-any.whl (62 kB)
+Downloading hpack-4.2.0-py3-none-any.whl (34 kB)
+Downloading hyperframe-6.1.0-py3-none-any.whl (13 kB)
+Downloading synchronicity-0.12.7-py3-none-any.whl (42 kB)
+Downloading toml-0.10.2-py2.py3-none-any.whl (16 kB)
+Downloading types_certifi-2021.10.8.3-py3-none-any.whl (2.1 kB)
+Downloading types_toml-0.10.8.20260518-py3-none-any.whl (9.7 kB)
+Installing collected packages: types-certifi, types-toml, toml, synchronicity, hyperframe, hpack, h2, grpclib, modal
+
+Successfully installed grpclib-0.4.9 h2-4.4.1 hpack-4.2.0 hyperframe-6.1.0 modal-1.7.0 synchronicity-0.12.7 toml-0.10.2 types-certifi-2021.10.8.3 types-toml-0.10.8.20260518
+
+[notice] A new release of pip is available: 26.2.1 -> 26.3
+[notice] To update, run: python3 -m pip install --upgrade pip
+Saving image...
+Image saved, took 5.48s
+
+Built image im-G85c4mZle4p69EAG9WDcgI in 10.44s
+
+
+Building image im-1SAW5mJJyG5Xg94trzH1jI
+
+=> Step 0: FROM base
+
+=> Step 1: ENV HF_HOME=/mnt/halo/hf
+
+=> Step 2: ENV HF_DATASETS_CACHE=/mnt/halo/hf/datasets
+
+=> Step 3: ENV TMPDIR=/mnt/halo/tmp
+
+=> Step 4: ENV PYTHONPATH=/workspace
+
+=> Step 5: ENV VLLM_SERVER_DEV_MODE=0
+Saving image...
+Image saved, took 2.21s
+
+Built image im-1SAW5mJJyG5Xg94trzH1jI in 3.83s
+
+
+   • ... done                 
+   • unpacked image rootfs: /tmp/task-data/ta-01M98JE7R3HBPTDW2TQEAYNZTB/registry-unpackN50UJH
+Copied image in 13.08s
+Saving image...
+Image saved, took 27.94s
+
+Built image im-8C91ZL62HiOy3agbwKBabP in 300.60s
+
+
+Building image im-JkQg3QsbEQ5Fk6p4vUCw90
+
+=> Step 0: FROM base
+
+=> Step 1: ENTRYPOINT []
+Saving image...
+Image saved, took 4.47s
+
+Built image im-JkQg3QsbEQ5Fk6p4vUCw90 in 6.74s
+
+
+Building image im-RiD6UQphOo9K2HcGkbMB2o
+
+=> Step 0: FROM base
+
+=> Step 1: RUN pip install --upgrade 'typing_extensions>=4.14' 'aiohttp>=3.12' 'whitehalo==1.3.0' 'whitecircle>=0.2.0'
+Looking in indexes: http://pypi-mirror.modal.local:5555/simple
+Requirement already satisfied: typing_extensions>=4.14 in /usr/local/lib/python3.12/dist-packages (4.16.0)
+Requirement already satisfied: aiohttp>=3.12 in /usr/local/lib/python3.12/dist-packages (3.14.5)
+Collecting whitehalo==1.3.0
+  Downloading whitehalo-1.3.0-py3-none-any.whl.metadata (5.3 kB)
+Collecting whitecircle>=0.2.0
+  Downloading whitecircle-0.2.0-py3-none-any.whl.metadata (11 kB)
+Collecting msgspec<1.0.0,>=0.20.0 (from msgspec[yaml]<1.0.0,>=0.20.0->whitehalo==1.3.0)
+  Downloading msgspec-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (6.2 kB)
+Requirement already satisfied: pyyaml in /usr/local/lib/python3.12/dist-packages (from msgspec[yaml]<1.0.0,>=0.20.0->whitehalo==1.3.0) (6.0.3)
+Requirement already satisfied: aiohappyeyeballs>=2.5.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (2.6.2)
+Requirement already satisfied: aiosignal>=1.4.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (1.4.0)
+Requirement already satisfied: attrs>=17.3.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (26.1.0)
+Requirement already satisfied: frozenlist>=1.1.1 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (1.8.0)
+Requirement already satisfied: multidict<8.0,>=4.5 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (6.9.1)
+Requirement already satisfied: propcache>=0.2.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (0.5.2)
+Requirement already satisfied: yarl<2.0,>=1.25.1 in /usr/local/lib/python3.12/dist-packages (from aiohttp>=3.12) (1.25.1)
+Requirement already satisfied: idna>=2.0 in /usr/local/lib/python3.12/dist-packages (from yarl<2.0,>=1.25.1->aiohttp>=3.12) (3.18)
+Requirement already satisfied: httpx2<3,>=2.16 in /usr/local/lib/python3.12/dist-packages (from httpx2[ws]<3,>=2.16->whitecircle>=0.2.0) (2.16.2)
+Requirement already satisfied: pydantic<3,>=2.10 in /usr/local/lib/python3.12/dist-packages (from whitecircle>=0.2.0) (2.12.3)
+Requirement already satisfied: wsproto<2,>=1.2 in /usr/local/lib/python3.12/dist-packages (from whitecircle>=0.2.0) (1.3.2)
+Requirement already satisfied: anyio>=4.10 in /usr/local/lib/python3.12/dist-packages (from httpx2<3,>=2.16->httpx2[ws]<3,>=2.16->whitecircle>=0.2.0) (4.15.1)
+Requirement already satisfied: httpcore2==2.16.2 in /usr/local/lib/python3.12/dist-packages (from httpx2<3,>=2.16->httpx2[ws]<3,>=2.16->whitecircle>=0.2.0) (2.16.2)
+Requirement already satisfied: truststore>=0.10 in /usr/local/lib/python3.12/dist-packages (from httpx2<3,>=2.16->httpx2[ws]<3,>=2.16->whitecircle>=0.2.0) (0.10.5)
+Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.12/dist-packages (from httpcore2==2.16.2->httpx2<3,>=2.16->httpx2[ws]<3,>=2.16->whitecircle>=0.2.0) (0.16.0)
+Requirement already satisfied: annotated-types>=0.6.0 in /usr/local/lib/python3.12/dist-packages (from pydantic<3,>=2.10->whitecircle>=0.2.0) (0.7.0)
+Requirement already satisfied: pydantic-core==2.41.4 in /usr/local/lib/python3.12/dist-packages (from pydantic<3,>=2.10->whitecircle>=0.2.0) (2.41.4)
+Requirement already satisfied: typing-inspection>=0.4.2 in /usr/local/lib/python3.12/dist-packages (from pydantic<3,>=2.10->whitecircle>=0.2.0) (0.4.2)
+Downloading whitehalo-1.3.0-py3-none-any.whl (80 kB)
+Downloading msgspec-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (236 kB)
+Downloading whitecircle-0.2.0-py3-none-any.whl (52 kB)
+Installing collected packages: msgspec, whitehalo, whitecircle
+  Attempting uninstall: whitecircle
+    Found existing installation: whitecircle 0.1.0
+    Uninstalling whitecircle-0.1.0:
+      Successfully uninstalled whitecircle-0.1.0
+
+Successfully installed msgspec-0.23.0 whitecircle-0.2.0 whitehalo-1.3.0
+Saving image...
+Image saved, took 7.41s
+
+Built image im-RiD6UQphOo9K2HcGkbMB2o in 17.32s
+
+
+Building image im-R8IY4YI3Bi2sQxZKoI0NBa
+
+=> Step 0: FROM base
+
+=> Step 1: ENV HF_HOME=/mnt/halo/hf
+
+=> Step 2: ENV HF_DATASETS_CACHE=/mnt/halo/hf/datasets
+
+=> Step 3: ENV TMPDIR=/mnt/halo/tmp
+
+=> Step 4: ENV PYTHONPATH=/workspace
+
+=> Step 5: ENV HALO_IN_CONTAINER=1
+
+=> Step 6: ENV CUDA_DEVICE_MAX_CONNECTIONS=1
+
+=> Step 7: ENV PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+=> Step 8: ENV HALO_DATA_ROOT=/mnt/halo
+Saving image...
+Image saved, took 6.20s
+
+Built image im-R8IY4YI3Bi2sQxZKoI0NBa in 10.17s
+
+
+✓ Created objects.
+├── ✓ Created Function download_model.
+├── ✓ Created Function run_rollouts.
+├── ✓ Created Function prepare_and_score.
+└── ✓ Created Function train_offline_grpo.
+
+[1AFetching 30 files:   0%|          | 0/30 [00:00<?, ?it/s]
+[1AFetching 30 files:   3%|▎         | 1/30 [00:00<00:12,  2.38it/s]
+[1AFetching 30 files:  30%|███       | 9/30 [00:01<00:03,  6.69it/s]
+[1AFetching 30 files:  37%|███▋      | 11/30 [00:01<00:03,  6.10it/s]
+[1AFetching 30 files:  43%|████▎     | 13/30 [00:02<00:02,  6.23it/s]
+[1AFetching 30 files:  50%|█████     | 15/30 [00:02<00:02,  6.22it/s]
+[1AFetching 30 files:  53%|█████▎    | 16/30 [00:29<01:03,  4.51s/it]
+[1AFetching 30 files:  57%|█████▋    | 17/30 [00:59<02:01,  9.34s/it]
+[1AFetching 30 files:  60%|██████    | 18/30 [01:10<01:55,  9.60s/it]
+[1AFetching 30 files:  63%|██████▎   | 19/30 [01:15<01:35,  8.71s/it]
+[1AFetching 30 files:  67%|██████▋   | 20/30 [01:27<01:34,  9.44s/it]
+[1AFetching 30 files:  70%|███████   | 21/30 [01:41<01:35, 10.62s/it]
+[1AFetching 30 files:  73%|███████▎  | 22/30 [02:03<01:50, 13.80s/it]
+[1AFetching 30 files:  77%|███████▋  | 23/30 [02:07<01:17, 11.08s/it]
+[1AFetching 30 files:  80%|████████  | 24/30 [02:24<01:15, 12.58s/it]
+[1AFetching 30 files:  83%|████████▎ | 25/30 [02:37<01:03, 12.76s/it]
+[1AFetching 30 files:  87%|████████▋ | 26/30 [02:50<00:51, 12.93s/it]
+[1AFetching 30 files:  90%|█████████ | 27/30 [03:07<00:42, 14.14s/it]
+[1AFetching 30 files:  93%|█████████▎| 28/30 [03:16<00:25, 12.68s/it]
+[1AFetching 30 files:  97%|█████████▋| 29/30 [03:21<00:10, 10.37s/it]
+[1AFetching 30 files: 100%|██████████| 30/30 [03:24<00:00,  8.21s/it]
+[1AFetching 30 files: 100%|██████████| 30/30 [03:25<00:00,  6.83s/it]
+{'path': '/__modal/volumes/vo-nTaorLw6wmTofLuBLQDnO5/hf/hub/models--nvidia--NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/snapshots/a9904d24bcc1d289a1950fa9d2b978c47cf903b9', 'elapsed_sec': 206.5}
+Stopping app - local entrypoint completed.
+[modal-client] 2026-12-07T21:17:09+0530 Timed out waiting for final app logs.
+✓ App completed. View run at 

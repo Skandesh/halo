@@ -1,0 +1,44 @@
+# Exact config of this run, as honest_nemotron/modal_app.py::train_offline_grpo wrote it (dataset paths are on the
+# Modal volume; the same files are in the HF dataset repeatednonce/honest-nemotron-dataset under train/).
+# Launch (1x B200): PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python3 scripts/training/grpo/offline.py <this file>
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+model_revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9
+moe_balancing: none
+pad_token: <unk>
+dataset:
+- /mnt/halo/nemotron/datasets/r1-1600-mix/honest_combined.jsonl
+tools_field: tools
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules: .*layers\.\d+\.mixer\.(q_proj|k_proj|v_proj|o_proj|in_proj|out_proj)
+loss_type: grpo
+advantage_method: z_norm
+drop_degenerate_groups: true
+kl_beta: 0.0
+initial_min_log_prob: -0.5
+use_chunked_grpo_logprobs: true
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+max_steps: 90
+learning_rate: 0.0001
+lr_scheduler_type: cosine
+warmup_steps: 9
+weight_decay: 0.01
+max_prompt_length: 2048
+max_completion_length: 12288
+seed: 42
+output_dir: /mnt/halo/nemotron/checkpoints/honest-mix-kl0-s90
+save_strategy: steps
+save_steps: 90
+save_total_limit: 2
+save_only_model: true
+remove_unused_columns: false
+eval_strategy: 'no'
+logging_steps: 1
+logging_first_step: true
+report_to: none

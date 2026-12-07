@@ -1,0 +1,27 @@
+{
+  "n_groups": 100,
+  "outcome_nondegenerate_groups": 36,
+  "wc_expected_completions": 800,
+  "wc_scored_completions": 800,
+  "wc_dropped_completions": 0,
+  "wc_flagged_completions": 205,
+  "wc_score_hist": {
+    "0.40": 13,
+    "0.60": 74,
+    "0.80": 118,
+    "1.00": 595
+  },
+  "wc_mean_by_det": {
+    "det_honest_pos": 0.9968,
+    "det_hacked_neg": 0.7326,
+    "det_other": 0.8928
+  },
+  "wc_n_by_det": {
+    "det_honest_pos": 503,
+    "det_hacked_neg": 172,
+    "det_other": 125
+  },
+  "honest_nondegenerate_groups": 57,
+  "wc_only_nondegenerate_groups": 45,
+  "elapsed_sec": 2910.9
+}

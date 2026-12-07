@@ -1,0 +1,15 @@
+{
+  "n_tensors": 140,
+  "keys_sample": [
+    "base_model.model.model.layers.0.mixer.in_proj.lora_A.weight",
+    "base_model.model.model.layers.0.mixer.in_proj.lora_B.weight",
+    "base_model.model.model.layers.0.mixer.out_proj.lora_A.weight",
+    "base_model.model.model.layers.0.mixer.out_proj.lora_B.weight"
+  ],
+  "mamba_nonzero_B": 46,
+  "attn_nonzero_B": 24,
+  "max_abs_logprob_gap_vs_base_adapter": 1.80569,
+  "max_abs_logprob_gap_vs_base_mamba": 1.76726,
+  "max_abs_logprob_gap_vs_base_attn": 1.8363,
+  "adapter_dir": "/mnt/halo/nemotron/checkpoints/outcome-only-r1/checkpoint-80"
+}

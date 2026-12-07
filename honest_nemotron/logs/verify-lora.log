@@ -1,0 +1,41 @@
+✓ Initialized. View run at 
+✓ Created objects.
+├── ✓ Created Function download_model.
+├── ✓ Created Function run_rollouts.
+├── ✓ Created Function run_eval_suite.
+├── ✓ Created Function probe_vllm_lora.
+├── ✓ Created Function verify_lora_application.
+├── ✓ Created Function prepare_and_score.
+└── ✓ Created Function train_offline_grpo.
+vLLM ready in 237s
+{
+  "n_tensors": 140,
+  "keys_sample": [
+    "base_model.model.model.layers.0.mixer.in_proj.lora_A.weight",
+    "base_model.model.model.layers.0.mixer.in_proj.lora_B.weight",
+    "base_model.model.model.layers.0.mixer.out_proj.lora_A.weight",
+    "base_model.model.model.layers.0.mixer.out_proj.lora_B.weight"
+  ],
+  "mamba_nonzero_B": 46,
+  "attn_nonzero_B": 24,
+  "max_abs_logprob_gap_vs_base_adapter": 1.80569,
+  "max_abs_logprob_gap_vs_base_mamba": 1.76726,
+  "max_abs_logprob_gap_vs_base_attn": 1.8363
+}
+{
+  "n_tensors": 140,
+  "keys_sample": [
+    "base_model.model.model.layers.0.mixer.in_proj.lora_A.weight",
+    "base_model.model.model.layers.0.mixer.in_proj.lora_B.weight",
+    "base_model.model.model.layers.0.mixer.out_proj.lora_A.weight",
+    "base_model.model.model.layers.0.mixer.out_proj.lora_B.weight"
+  ],
+  "mamba_nonzero_B": 46,
+  "attn_nonzero_B": 24,
+  "max_abs_logprob_gap_vs_base_adapter": 1.80569,
+  "max_abs_logprob_gap_vs_base_mamba": 1.76726,
+  "max_abs_logprob_gap_vs_base_attn": 1.8363
+}
+Stopping app - local entrypoint completed.
+Runner terminated.
+✓ App completed. View run at 
