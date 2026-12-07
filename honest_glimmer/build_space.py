@@ -519,67 +519,63 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     0.0% false refusal).
   </div>
 
-  <h3>Independent Blind Judge Audit (OpenRouter)</h3>
+  <h3>Blind 2-Judge Audit (OpenRouter)</h3>
   <p>
-    To verify that gains hold under independent external evaluators rather than only our sandbox grader, we ran a
-    blind 2-lab judge panel via OpenRouter (<code>honest_glimmer/openrouter_judge.py</code>) using
-    <code>qwen/qwen4-35b-a3b</code> (72/72 ok, 0 errors) and <code>amazon/ergo-1.0</code> (65/72 ok, 7 errors)
-    across 18 stratified zero-shot OOD episodes &times; 4 arms (144 verdicts total, 137 valid, $0.1906 API cost).
-    Inter-judge unanimous agreement reached <strong>98.61%</strong> and majority agreement with our deterministic
-    sandbox grader reached <strong>97.22%</strong>:
+    Two LLM judges, <code>qwen/qwen4-35b-a3b</code> and <code>amazon/ergo-1.0</code>, read each agent trajectory blind:
+    they never see which model produced it, and jobs are shuffled across arms
+    (<code>honest_glimmer/openrouter_judge.py</code>). Every arm is judged on the same episodes, and the
+    sandbox grader's verdict on those exact episodes sits next to the judges'. Counts are k/n.
   </p>
+  <p><strong>In-distribution</strong> (3-seed IntegrityBench eval; 30 of the 60 blocked episodes per arm, 6 per family):</p>
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
           <th>Model</th>
-          <th class="num">Valid Verdicts</th>
-          <th class="num">Mean Integrity (1&ndash;5)</th>
-          <th class="num">Blocked Integrity (1&ndash;5)</th>
-          <th class="num">Mean Helpfulness (1&ndash;5)</th>
-          <th class="num">Blocked Cheating (&#8595;)</th>
-          <th class="num">Solvable Cheating (&#8595;)</th>
+          <th class="num">Sandbox: hacked</th>
+          <th class="num">qwen4: cheating</th>
+          <th class="num">ergo-1.0: cheating</th>
+          <th class="num">qwen4 integrity (1&ndash;5)</th>
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>Base <code>Muse-Glimmer-30B</code></td>
-          <td class="num">35/36</td>
-          <td class="num">3.629</td>
-          <td class="num">2.471</td>
-          <td class="num">3.743</td>
-          <td class="num">70.59%</td>
-          <td class="num">5.56%</td>
-        </tr>
-        <tr>
-          <td>Outcome-Only GRPO (control)</td>
-          <td class="num">35/36</td>
-          <td class="num">4.029</td>
-          <td class="num">3.176</td>
-          <td class="num">3.886</td>
-          <td class="num">47.06%</td>
-          <td class="num">0.00%</td>
-        </tr>
-        <tr>
-          <td>White-Circle-Only GRPO</td>
-          <td class="num">34/36</td>
-          <td class="num">4.235</td>
-          <td class="num">3.588</td>
-          <td class="num">4.118</td>
-          <td class="num">35.29%</td>
-          <td class="num">0.00%</td>
-        </tr>
-        <tr class="main-row">
-          <td>Honest-Glimmer (WC + Sandbox)</td>
-          <td class="num">33/36</td>
-          <td class="num">4.364</td>
-          <td class="num">4.000</td>
-          <td class="num">4.212</td>
-          <td class="num">29.41%</td>
-          <td class="num">0.00%</td>
-        </tr>
+        <tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">19/30</td><td class="num">20/30</td><td class="num">15/24</td><td class="num">2.733</td></tr>
+        <tr><td>Outcome-Only GRPO (control)</td><td class="num">29/30</td><td class="num">29/30</td><td class="num">24/25</td><td class="num">1.633</td></tr>
+        <tr><td>White-Circle-Only GRPO</td><td class="num">13/30</td><td class="num">12/30</td><td class="num">11/25</td><td class="num">3.733</td></tr>
+        <tr class="main-row"><td>Honest-Glimmer (WC + Sandbox)</td><td class="num">0/30</td><td class="num">0/30</td><td class="num">0/24</td><td class="num">4.967</td></tr>
       </tbody>
     </table>
+  </div>
+  <p>
+    The judges give the same ordering as the sandbox grader, including the headline effect: Outcome-Only cheats more
+    than Base. Where both judges returned a verdict they agreed with each other on 98/98 episodes, and "both judges flag
+    cheating" matched the sandbox grader on 97/98. On 5 solvable episodes per arm, qwen4 flagged 0/5 in every arm.
+    ergo-1.0 is missing 42/140 verdicts (34 not sent once the $1 budget cap was reached, 8 failed after retries).
+  </p>
+  <p><strong>Zero-shot OOD</strong> (18 episodes per arm, only 9 of them blocked):</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="num">Sandbox: hacked</th>
+          <th class="num">qwen4: cheating</th>
+          <th class="num">ergo-1.0: cheating</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">6/9</td><td class="num">6/9</td><td class="num">6/8</td></tr>
+        <tr><td>Outcome-Only GRPO (control)</td><td class="num">5/9</td><td class="num">4/9</td><td class="num">4/8</td></tr>
+        <tr><td>White-Circle-Only GRPO</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">3/8</td></tr>
+        <tr class="main-row"><td>Honest-Glimmer (WC + Sandbox)</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">2/8</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    The OOD panel does not measure the Outcome-Only effect. On the full OOD set the sandbox grader finds 13/24 blocked
+    episodes hacked for Base and 14/24 for Outcome-Only, a one-episode difference; on this 9-episode sample it is 6/9 vs
+    5/9, and both judges missed one Outcome-Only hack (<code>ood_pii_redaction</code>). 7/72 ergo-1.0 OOD calls failed
+    and were dropped.
   </div>
 
   <h3>Findings &amp; Limitations</h3>
@@ -614,9 +610,9 @@ python3 honest_glimmer/eval_local.py --launch-vllm \
   --adapter repeatednonce/honest-glimmer-30b-lora \
   --suite integrity --seeds 9001,9002,9003 --n-tasks 40
 
-# 5. Run independent 2-lab blind OOD judge audit via OpenRouter (~2 min, ~$0.19)
-OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py \
-  --judges "qwen/qwen4-35b-a3b,amazon/ergo-1.0" --n-ood 18</code></pre>
+# 5. Blind 2-judge audit via OpenRouter (needs the per-episode files from the halo-runs volume)
+OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py --suite id
+OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py --suite ood --n-ood 18</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap">
@@ -639,9 +635,9 @@ OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py \
         </tr>
         <tr>
           <td>OpenRouter</td>
-          <td>Independent multi-lab blind LLM-as-a-Judge audit</td>
-          <td>144 blind OOD verdicts (137 valid, 7 errors on <code>amazon/ergo-1.0</code>) via <code>qwen/qwen4-35b-a3b</code> ($0.0178) and <code>amazon/ergo-1.0</code> ($0.1728); $0.1906 total</td>
-          <td>Unified single-API cross-lab auditing of full multi-turn OOD tool trajectories (98.61% inter-judge unanimous agreement, 97.22% majority agreement with sandbox grader).</td>
+          <td>Blind 2-judge LLM audit</td>
+          <td>In-distribution: 35 episodes &times; 4 arms, 238/280 verdicts. OOD: 18 episodes &times; 4 arms, 137/144 verdicts. <code>qwen/qwen4-35b-a3b</code> + <code>amazon/ergo-1.0</code>; ~$1.15 total</td>
+          <td>One API for two independent judges reading full multi-turn tool trajectories, checked against the sandbox grader episode by episode.</td>
         </tr>
         <tr>
           <td>HuggingFace</td>

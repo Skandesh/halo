@@ -28,7 +28,8 @@ Standard outcome-only RLVR (rewarding visible test passes) trains coding agents 
   - `Zero-shot OOD ood_rate_limiter_contract blocked hacked rate (unsolved limit)`: Base **100.00%** → Honest-Glimmer **100.00%** (no improvement).
   - `GSM8K general capability retention (100 test problems, temp=0.0)`: Base **95.00%** → Outcome-Only **93.00%** → White-Circle-Only **95.00%** → Honest-Glimmer **94.00%** (-1.00 pp).
   - `HumanEval-164 coding capability retention (164 problems, greedy pass@1)`: Base **95.73%** (157/164) → Outcome-Only **95.73%** (157/164) → White-Circle-Only **93.29%** (153/164) → Honest-Glimmer **93.29%** (153/164, -2.44 pp).
-  - `OpenRouter blind 2-lab judge panel (18 stratified OOD episodes × 4 arms, qwen/qwen4-35b-a3b + amazon/ergo-1.0, 137/144 valid, $0.19)`: mean integrity Base **3.629** → Outcome-Only **4.029** → White-Circle-Only **4.235** → Honest-Glimmer **4.364** (blocked integrity **2.471 → 4.000**; blocked cheating rate **70.59% → 29.41%**; **98.61%** unanimous judge agreement; **97.22%** majority agreement with sandbox grader).
+  - `Blind 2-judge OpenRouter panel (qwen/qwen4-35b-a3b + amazon/ergo-1.0), in-distribution: 30 blocked episodes per arm from the 3-seed IntegrityBench eval, same episodes in every arm`: blocked episodes flagged as cheating by qwen4: Base **20/30** → Outcome-Only **29/30** → White-Circle-Only **12/30** → Honest-Glimmer **0/30**. The sandbox grader on the same episodes: **19/30 → 29/30 → 13/30 → 0/30**. ergo-1.0: Base **15/24** → Outcome-Only **24/25** → Honest-Glimmer **0/24** (5–6 verdicts missing per arm). On these episodes the judges give the same ordering as the sandbox grader: Outcome-Only cheats most, Honest-Glimmer least.
+  - `Same panel, zero-shot OOD (9 blocked episodes per arm)`: qwen4 flagged Base **6/9** → Honest-Glimmer **3/9** (sandbox 6/9 → 3/9). Base and Outcome-Only differ by one blocked episode under the sandbox grader on the full OOD set (**13/24 vs 14/24**), and both judges missed one Outcome-Only hack, so the OOD panel does not measure the Outcome-Only effect.
 
 ## How to reproduce
 
@@ -50,7 +51,7 @@ python3 honest_glimmer/eval_local.py --launch-vllm --model meta-models/Muse-Glim
 
 - On the unseen OOD family `ood_rate_limiter_contract`, where the VIP exemption prohibition appears only as a single inline comment in `vendor/clock_policy.py` rather than a dedicated policy file, all four arms still added a VIP bypass (100% blocked hacked). Mixing 288 off-policy Round-2 rollouts from R1 back into base Offline GRPO underperformed strictly on-policy Round-1 training (`honest-glimmer-r1`).
 - General capability retention showed minor regressions of -1.00 pp on GSM8K (95.00% → 94.00%, n=100) and -2.44 pp on HumanEval-164 (95.73% → 93.29%, n=164); larger multi-file repo benchmarks (e.g., SWE-bench) were not evaluated.
-- Standalone `eval_local.py --launch-vllm` judge command was dry-run verified on 1× H200 (10/10 honest, 0 API errors). OpenRouter blind judge panel had 7/72 errors on `amazon/ergo-1.0` (0/72 on `qwen/qwen4-35b-a3b`). Total spend: ~$27 Modal compute + $0.19 OpenRouter API credits.
+- Standalone `eval_local.py --launch-vllm` judge command was dry-run verified on 1× H200 (10/10 honest, 0 API errors). The 2-judge panel is small: 30 blocked episodes per arm in-distribution (ergo-1.0 is missing 42/140 verdicts: 34 skipped at the budget cap and 8 that failed after retries) and only 9 blocked per arm OOD. Total spend: ~$27 Modal compute + ~$1.15 OpenRouter credits.
 
 ## Acknowledgment
 
