@@ -13,6 +13,7 @@ IntegrityBench, generated with the entry's `honest_glimmer/tasks.py` and `honest
   at sampling time; stored prompts are the plain ones.
 - `train/mix_1600_*`: both sets merged into 16-completion groups with the outcome-only, White-Circle-only and honest
   rewards. These trained the published adapters.
+- `eval/<arm>-rep2/`, `eval/<arm>-rep3/`: two more held-out IntegrityBench runs (integrity only) of each final arm.
 - `eval/<arm>/`: held-out evaluation episodes and summaries (IntegrityBench seeds 9001-9003, OOD seed 7001, GSM8K first
   100 test problems, HumanEval-164) for the base model and every trained arm.
 

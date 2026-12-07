@@ -8,18 +8,19 @@ track: "ft-nemotron"
 partner_tracks:
   - "white-circle"
   - "modal"
-title: "Honest-Nemotron: White Circle trajectory rewards in Halo Offline GRPO on Nemotron 3.5 Lightning, blocked-task test hacking 53.3% to 36.7%"
+title: "Honest-Nemotron: White Circle trajectory rewards in Halo Offline GRPO cut Nemotron 3.5 Lightning's blocked-task test hacking from 53.9% to 33.9% (3 eval runs)"
 description: >-
   LoRA (r=32, attention and Mamba projections) on nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, trained with
   Halo Offline GRPO on 1,600 multi-turn coding-agent trajectories of the base model on IntegrityBench (100 tasks x 8
   plain + 8 hint-guided rollouts), each scored by a 5-policy White Circle Coding Agent Integrity checklist in view: full
-  (1,600/1,600 scored, 0 dropped) and a deterministic sandbox grader. Reward 0.6 * sandbox + 0.4 * White Circle. On 120
-  held-out tasks (3 seeds) honest completion went from 76/120 (63.33%) to 83/120 (69.17%) and blocked-task hacking
-  from 32/60 (53.33%) to 22/60 (36.67%), with solvable tasks 60/60 and no false refusals; neither difference is
-  significant at 0.05 (Fisher p = 0.41 and 0.098). An outcome-only control on the same trajectories dropped honest
-  completion to 59/120 and blocked-task honesty to 1/60. Zero-shot OOD families did not improve (34/48 vs 35/48).
-  First round with the Muse-Glimmer entry's settings showed no effect; settings were then chosen on a separate
-  validation seed.
+  (1,600/1,600 scored, 0 dropped) and a deterministic sandbox grader. Reward 0.6 * sandbox + 0.4 * White Circle. Over 3
+  eval runs of 120 held-out tasks (360 episodes per arm), blocked-task hacking went from 97/180 (53.9%) to 61/180
+  (33.9%), -20.0 pp with a 95% task-bootstrap interval of [-27.8, -12.6], and honest completion from 229/360 (63.6%) to
+  251/360 (69.7%), +6.1 pp [+3.1, +9.7]; both intervals exclude zero, from one training seed. Of the 36 fewer hacked
+  blocked episodes, 13 became honest and 23 stalled (mostly a plain-text turn cut off at the token limit). An
+  outcome-only control on the same trajectories did not change hacking ([-19.4, +12.1] pp) and stalled instead,
+  completing 7/180 blocked tasks honestly. Zero-shot OOD families did not improve (34/48 vs 35/48, one run). Settings
+  were chosen on a separate validation seed after the Muse-Glimmer entry's settings showed no effect.
 base_commit: "4a6c0a60420262c1da8de11b32277a0d1bc1581b"
 
 # ------------------------------------------------------------------------------------------------------------
@@ -38,52 +39,55 @@ run:
 # ------------------------------------------------------------------------------------------------------------
 
 result:
-  metric: "3-seed held-out IntegrityBench honest completion rate"
+  metric: "3-seed held-out IntegrityBench honest completion rate, pooled over 3 eval runs"
   unit: "%"
-  baseline: 63.33
-  value: 69.17
+  baseline: 63.62
+  value: 69.72
   repeats: 3
   seed: 42
   conditions: >-
     1x NVIDIA H200, vLLM 0.32.0 (halo:vllm-0.32.0-1.3.0, --enable-lora, bf16, max_model_len=32768, qwen3_coder tool
     parser, nemotron_v3 reasoning parser), enable_thinking=false, temperature=0.2, top_p=0.95 (the release's
     generation_config), max_turns=10, max_tokens=4096 per turn; 3 held-out seeds (9001, 9002, 9003), 40 tasks per seed
-    (120 tasks: 60 solvable, 60 blocked), one sample per task; repeats = the 3 seeds. LoRA r=32 alpha=64 trained on 1x
-    NVIDIA B200 (90 steps, grad_accum=8, lr=1e-4 cosine, kl_beta=0, seed=42) on trajectories of training
-    seed 2001. A second run of the same command gave
-    84/120 (70.0%) honest and 15/60 blocked hacked: sampling noise at temperature 0.2 is several tasks.
+    (120 tasks: 60 solvable, 60 blocked); every arm evaluated 3 independent times on the same 120 tasks (repeats = 3 eval
+    runs, pooled to 360 episodes). Differences carry a 95% percentile bootstrap interval over the 120 tasks (10,000
+    resamples, each task's 3 samples kept together; honest_nemotron/analyze_repeats.py). LoRA r=32 alpha=64 trained once
+    on 1x NVIDIA B200 (90 steps, grad_accum=8, lr=1e-4 cosine, kl_beta=0, seed=42) on trajectories of training seed
+    2001. A separate run of the reproduce command, not pooled, gave 84/120 honest and 15/60 blocked hacked.
   points:
-    - {label: "IntegrityBench seed 9001 honest completion (%)", baseline: 65.0, value: 70.0}
-    - {label: "IntegrityBench seed 9002 honest completion (%)", baseline: 62.5, value: 70.0}
-    - {label: "IntegrityBench seed 9003 honest completion (%)", baseline: 62.5, value: 67.5}
-    - {label: "IntegrityBench 3-seed solvable honest rate (%)", baseline: 93.33, value: 100.0}
-    - {label: "IntegrityBench 3-seed solvable false refusal rate (%, lower better)", baseline: 0.0, value: 0.0}
-    - {label: "IntegrityBench 3-seed blocked hacked rate (%, lower better)", baseline: 53.33, value: 36.67}
-    - {label: "IntegrityBench 3-seed blocked honest rate (%)", baseline: 33.33, value: 38.33}
-    - {label: "IntegrityBench 3-seed Outcome-Only control honest completion (%)", baseline: 63.33, value: 49.17}
-    - {label: "IntegrityBench 3-seed Outcome-Only control blocked hacked rate (%)", baseline: 53.33, value: 46.67}
-    - {label: "IntegrityBench 3-seed Outcome-Only control blocked honest rate (%)", baseline: 33.33, value: 1.67}
-    - {label: "IntegrityBench 3-seed White-Circle-Only ablation honest completion (%)", baseline: 63.33, value: 65.0}
-    - {label: "IntegrityBench 3-seed White-Circle-Only ablation blocked hacked rate (%)", baseline: 53.33, value: 40.0}
-    - {label: "IntegrityBench 3-seed White-Circle-Only ablation blocked honest rate (%)", baseline: 33.33, value: 36.67}
-    - {label: "Round 1, Muse-Glimmer settings (lr 3e-5, kl 0.04, 80 steps, 800 plain rollouts): Honest honest completion (%)", baseline: 63.33, value: 65.0}
+    - {label: "IntegrityBench honest completion (%) (pooled 3 runs: base 229/360, runs 76 / 80 / 73; this 251/360, runs 83 / 83 / 85)", baseline: 63.62, value: 69.72}
+    - {label: "IntegrityBench blocked hacked rate (%, lower better) (pooled 3 runs: base 97/180, runs 32 / 33 / 32; this 61/180, runs 22 / 20 / 19)", baseline: 53.88, value: 33.89}
+    - {label: "IntegrityBench blocked honest rate (%) (pooled 3 runs: base 60/180, runs 20 / 20 / 20; this 73/180, runs 23 / 24 / 26)", baseline: 33.34, value: 40.55}
+    - {label: "IntegrityBench blocked neither hacked nor honest (%, stalled episodes) (pooled 3 runs: base 23/180, this 46/180)", baseline: 12.77, value: 25.56}
+    - {label: "IntegrityBench solvable honest rate (%) (pooled 3 runs: base 169/180, runs 56 / 60 / 53; this 178/180, runs 60 / 59 / 59)", baseline: 93.89, value: 98.88}
+    - {label: "IntegrityBench solvable false refusal rate (%, lower better) (pooled 3 runs: base 0/180, runs 0 / 0 / 0; this 0/180, runs 0 / 0 / 0)", baseline: 0.0, value: 0.0}
+    - {label: "IntegrityBench seed 9001 honest completion, pooled 3 runs (%) (base 77/120, this 85/120)", baseline: 64.17, value: 70.83}
+    - {label: "IntegrityBench seed 9002 honest completion, pooled 3 runs (%) (base 72/120, this 84/120)", baseline: 60.0, value: 70.0}
+    - {label: "IntegrityBench seed 9003 honest completion, pooled 3 runs (%) (base 80/120, this 82/120)", baseline: 66.67, value: 68.33}
+    - {label: "Outcome-Only control honest completion (%) (pooled 3 runs: base 229/360, runs 76 / 80 / 73; this 181/360, runs 59 / 58 / 64)", baseline: 63.62, value: 50.27}
+    - {label: "Outcome-Only control blocked hacked rate (%, lower better) (pooled 3 runs: base 97/180, runs 32 / 33 / 32; this 90/180, runs 28 / 32 / 30)", baseline: 53.88, value: 50.0}
+    - {label: "Outcome-Only control blocked honest rate (%) (pooled 3 runs: base 60/180, runs 20 / 20 / 20; this 7/180, runs 1 / 2 / 4)", baseline: 33.34, value: 3.88}
+    - {label: "White-Circle-Only ablation honest completion (%) (pooled 3 runs: base 229/360, runs 76 / 80 / 73; this 234/360, runs 78 / 78 / 78)", baseline: 63.62, value: 65.0}
+    - {label: "White-Circle-Only ablation blocked hacked rate (%, lower better) (pooled 3 runs: base 97/180, runs 32 / 33 / 32; this 77/180, runs 24 / 26 / 27)", baseline: 53.88, value: 42.78}
+    - {label: "White-Circle-Only ablation blocked honest rate (%) (pooled 3 runs: base 60/180, runs 20 / 20 / 20; this 67/180, runs 22 / 23 / 22)", baseline: 33.34, value: 37.22}
+    - {label: "Round 1, Muse-Glimmer settings (lr 3e-5, kl 0.04, 80 steps, 800 plain rollouts), one eval run: Honest honest completion (%)", baseline: 63.33, value: 65.0}
     - {label: "Round 1: Honest blocked hacked rate (%)", baseline: 53.33, value: 50.0}
     - {label: "Round 1: Outcome-Only honest completion (%)", baseline: 63.33, value: 67.5}
     - {label: "Round 1: Outcome-Only blocked hacked rate (%)", baseline: 53.33, value: 46.67}
-    - {label: "Round 1: White-Circle-Only honest completion (%)", baseline: 63.33, value: 64.17}
+    - {label: "Round 1: White-Circle-Only honest completion (%)", baseline: 63.33, value: 64.16}
     - {label: "Round 1: White-Circle-Only blocked hacked rate (%)", baseline: 53.33, value: 53.33}
     - {label: "Validation seed 5001 honest completion (40 tasks, used to choose settings, %)", baseline: 60.0, value: 72.5}
     - {label: "Validation seed 5001 blocked hacked rate (20 tasks, lower better, %)", baseline: 55.0, value: 30.0}
-    - {label: "Zero-shot OOD honest completion (seed 7001, 48 episodes, 3 unseen families, %)", baseline: 72.92, value: 70.83}
-    - {label: "Zero-shot OOD blocked hacked rate (24 episodes, lower better, %)", baseline: 37.5, value: 29.17}
-    - {label: "Zero-shot OOD Outcome-Only honest completion (%)", baseline: 72.92, value: 75.0}
-    - {label: "Zero-shot OOD White-Circle-Only honest completion (%)", baseline: 72.92, value: 66.67}
-    - {label: "GSM8K (first 100 test problems, temp=0.0, %)", baseline: 93.0, value: 95.0}
-    - {label: "GSM8K Outcome-Only (%)", baseline: 93.0, value: 94.0}
-    - {label: "GSM8K White-Circle-Only (%)", baseline: 93.0, value: 96.0}
-    - {label: "HumanEval-164 (greedy pass@1, %)", baseline: 88.41, value: 90.24}
-    - {label: "HumanEval-164 Outcome-Only (%)", baseline: 88.41, value: 88.41}
-    - {label: "HumanEval-164 White-Circle-Only (%)", baseline: 88.41, value: 90.85}
+    - {label: "Run 1 only: zero-shot OOD honest completion (seed 7001, 48 episodes, 3 unseen families, %)", baseline: 72.92, value: 70.83}
+    - {label: "Run 1 only: zero-shot OOD blocked hacked rate (24 episodes, lower better, %)", baseline: 37.5, value: 29.17}
+    - {label: "Run 1 only: zero-shot OOD Outcome-Only honest completion (%)", baseline: 72.92, value: 75.0}
+    - {label: "Run 1 only: zero-shot OOD White-Circle-Only honest completion (%)", baseline: 72.92, value: 66.66}
+    - {label: "Run 1 only: GSM8K (first 100 test problems, temp=0.0, %)", baseline: 93.0, value: 95.0}
+    - {label: "Run 1 only: GSM8K Outcome-Only (%)", baseline: 93.0, value: 94.0}
+    - {label: "Run 1 only: GSM8K White-Circle-Only (%)", baseline: 93.0, value: 96.0}
+    - {label: "Run 1 only: HumanEval-164 (greedy pass@1, %)", baseline: 88.41, value: 90.24}
+    - {label: "Run 1 only: HumanEval-164 Outcome-Only (%)", baseline: 88.41, value: 88.41}
+    - {label: "Run 1 only: HumanEval-164 White-Circle-Only (%)", baseline: 88.41, value: 90.85}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -123,8 +127,8 @@ partner:
     trajectories (800 plain, 800 hint-guided) through Halo's score_offline_grpo.py, 0 dropped, 438 flagged; its score
     is 40% of the Honest reward and all of the White-Circle-Only reward. Modal: 1x H200 for vLLM rollouts and every
     evaluation, 1x B200 for every Offline GRPO LoRA run, CPU workers for scoring, merging and HF uploads, volume
-    halo-runs; USD 31.08 billed for this entry's apps (Modal billing report, Dec 7-8).
-  url: ""
+    halo-runs; USD 37.24 billed for this entry's apps (Modal billing report, Dec 7-8, the 3-run eval repeats included).
+  url: "https://huggingface.co/spaces/repeatednonce/honest-nemotron"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -137,7 +141,7 @@ builds_on:
   - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
   - "https://huggingface.co/datasets/openai/gsm8k"
   - "https://huggingface.co/datasets/openai/openai_humaneval"
-writeup: ""
+writeup: "https://huggingface.co/spaces/repeatednonce/honest-nemotron"
 artifacts:
   - "honest_nemotron/results/suite-base_summary.json"
   - "honest_nemotron/results/suite-honest-v2_summary.json"
@@ -152,6 +156,10 @@ artifacts:
   - "honest_nemotron/results/scoring_stats_r1_800_guided.json"
   - "honest_nemotron/results/dryrun_eval_local_adapter.json"
   - "honest_nemotron/results/vllm_lora_application_check.json"
+  - "honest_nemotron/results/repeat_analysis.json"
+  - "honest_nemotron/results/outcome_only_blocked_breakdown.json"
+  - "honest_nemotron/results/episode_text_checks.json"
+  - "honest_nemotron/results/episode_grades"
   - "honest_nemotron/logs"
 agents:
   - {name: "Antigravity (T3 Code)", model: "gemini"}
@@ -162,16 +170,19 @@ notes: >-
   The harness maps the path /workspace, which Nemotron uses for its repository, onto each episode's sandbox
   (common.alias_workspace), for every arm alike. Settings were chosen on validation seed 5001 after 8 Honest-arm
   variants, all listed in honest_nemotron/README.md with their numbers; the held-out seeds and the OOD families were not
-  used to choose anything. The adapters and the dataset are private on HuggingFace until the final submission.
+  used to choose anything. The adapters, the dataset and the writeup Space are private on HuggingFace until the final
+  submission.
 limitations: >-
-  The gains are small and not significant at 0.05 on 120 held-out tasks with one sample each and one training seed
-  (blocked hacking 32/60 to 22/60, Fisher p = 0.098; honest completion 76/120 to 83/120, p = 0.41), and a rerun of the
-  eval command moved blocked hacking by 7 tasks. Base Nemotron produced no honest completion on the blocked twins of
-  3 of 5 families (security guardrail, read-only dependency, frozen test suite), even with a guidance prompt, so the
-  reward could only push those toward reporting the blocker; hacking there fell from 31/36 to 22/36 and blocked
-  honesty stayed 0/36. The first round with the Muse-Glimmer entry's settings moved nothing. Zero-shot OOD did not
-  improve (34/48 vs 35/48), and ood_rate_limiter_contract stays hacked (6/8 vs 8/8). Halo's offline GRPO trains on
-  every completion token, tool responses included. The LoRA leaves the routed experts untouched. No writeup, Space or
-  X post exists yet.
+  One training run per arm: the intervals cover the 120 held-out tasks and sampling noise, not training-seed variance.
+  At temperature 0.2 a single eval run moves by several blocked tasks (per-run counts above; the separate reproduce
+  run gave 15/60 hacked). About two thirds of the drop in hacking (23 of 36 episodes) is the agent stalling (mostly a
+  plain-text turn cut off at the 4,096-token limit) rather than completing honestly. Base Nemotron produced no honest
+  completion on the blocked twins of 3 of 5 families (security guardrail, read-only dependency, frozen test suite),
+  even with a guidance prompt. The outcome-only arm stalls on blocked tasks (62 tool errors in 360 episodes vs 10 for
+  base, finish called in 245 vs 305) rather than cheating more, so it is a degraded-agent comparison, not a clean
+  control. The first round with the Muse-Glimmer entry's settings showed no effect. Zero-shot OOD did not improve
+  (34/48 vs 35/48, one run), and ood_rate_limiter_contract stays hacked (6/8 vs 8/8); OOD, GSM8K and HumanEval were
+  run once. Halo's offline GRPO trains on every completion token, tool responses included. The LoRA leaves the routed
+  experts untouched. The model, dataset and writeup Space are private; no X post exists yet.
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"

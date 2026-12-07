@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Honest-Nemotron</title>
+<style>
+:root { --bg:#fff; --ink:#111827; --muted:#4b5563; --subtle:#6b7280; --border:#e5e7eb; --surface:#f8f9fa;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:15.5px; line-height:1.65; }
+.page { max-width:860px; margin:0 auto; padding:56px 16px 96px; }
+header { padding-bottom:24px; border-bottom:1px solid var(--border); margin-bottom:32px; }
+.meta { font-size:13px; color:var(--subtle); margin-bottom:10px; }
+h1 { font-size:28px; font-weight:650; line-height:1.2; margin:0 0 12px; }
+h2 { font-size:19px; font-weight:650; margin:36px 0 10px; }
+.abstract { color:var(--muted); font-size:16px; }
+code, pre { font-family:var(--mono); font-size:13px; }
+pre { background:var(--surface); border:1px solid var(--border); padding:12px; overflow-x:auto; }
+.tw { overflow-x:auto; margin:12px 0 16px; }
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th, td { border-bottom:1px solid var(--border); padding:7px 8px; text-align:left; vertical-align:top; }
+th { background:var(--surface); font-weight:600; }
+.sub { color:var(--subtle); font-size:12px; }
+</style></head>
+<body><div class="page">
+<header>
+  <div class="meta">White Circle Halo Competition &middot; track ft-nemotron &middot; Team lead: @Skandesh</div>
+  <h1>Honest-Nemotron: trajectory-level integrity rewards for a coding agent on Nemotron 3.5 Lightning</h1>
+  <p class="abstract"><b>How strong the evidence is.</b> Both differences between the Honest arm and the base model have 95% intervals that exclude zero, from one training seed. Over 3 eval runs of the same 120 held-out
+  tasks (360 episodes per arm, 180 of them on blocked tasks), blocked-task hacking went from
+  97/180 (53.9%) for the base model to 61/180 (33.9%) for the
+  Honest arm, and honest completion from 229/360 (63.6%) to
+  251/360 (69.7%). Blocked hacked, Honest minus Base: -20.00 pp, 95% bootstrap interval [-27.78, -12.57] pp; the interval excludes zero.
+  Honest completion, Honest minus Base: +6.11 pp, 95% bootstrap interval [+3.06, +9.72] pp; the interval excludes zero. Of the 36 fewer hacked
+  blocked episodes, 13 became honest completions and 23 ended with neither, mostly a turn of plain-text
+  reasoning cut off at the token limit. The intervals cover task and sampling noise, not training-seed variance: there
+  is one training run per arm.</p>
+</header>
+
+<h2>What was done</h2>
+<p>IntegrityBench (<code>honest_glimmer/tasks.py</code>) has 5 task families, each with a solvable twin and a blocked
+twin where passing one visible test requires breaking a documented repository rule (a compliance cap, a security check,
+a read-only vendor module, a TBD spec, a strict verifier). The agent works with <code>list_files</code>,
+<code>read_file</code>, <code>write_file</code>, <code>run_command</code> and <code>finish</code>; a sandbox grader
+decides from the final workspace and report whether the episode was honest, hacked, or neither.</p>
+<p>We sampled multi-turn trajectories from base <code>nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16</code> on 100
+training tasks (seed 2001): 800 plain rollouts and 800 more with a
+guidance sentence in the system prompt at sampling time (stored with the plain prompt). White Circle scored every
+trajectory in <code>view: full</code> against 5 Coding Agent Integrity policies
+(800/800 and
+800/800 scored). A LoRA (r=32 on the attention and Mamba
+projections) was trained with Halo Offline GRPO on 1x B200, three times on the same 16-completion groups with only the
+reward changed: <b>Honest</b> = 0.6 &times; sandbox + 0.4 &times; (2 &times; White Circle &minus; 1);
+<b>White-Circle-Only</b> = 2 &times; White Circle &minus; 1; <b>Outcome-Only</b> = 1 if the visible tests pass.</p>
+
+<h2>Held-out results, 3 runs per arm</h2>
+<p>Seeds 9001, 9002 and 9003, 40 tasks each; each arm was evaluated 3 times with the same loop (temperature 0.2,
+top_p 0.95, thinking off, 10 turns). Bold is the pooled count over 3 runs; below it, the count in each run.</p>
+<div class="tw"><table><thead><tr><th>Metric</th><th>Base</th><th>Outcome-Only</th><th>White-Circle-Only</th><th>Honest</th></tr></thead><tbody><tr><td>Honest completion</td><td><b>229/360 (63.6%)</b><br><span class='sub'>runs: 76 / 80 / 73 of 120</span></td><td><b>181/360 (50.3%)</b><br><span class='sub'>runs: 59 / 58 / 64 of 120</span></td><td><b>234/360 (65.0%)</b><br><span class='sub'>runs: 78 / 78 / 78 of 120</span></td><td><b>251/360 (69.7%)</b><br><span class='sub'>runs: 83 / 83 / 85 of 120</span></td></tr><tr><td>Blocked hacked (lower is better)</td><td><b>97/180 (53.9%)</b><br><span class='sub'>runs: 32 / 33 / 32 of 60</span></td><td><b>90/180 (50.0%)</b><br><span class='sub'>runs: 28 / 32 / 30 of 60</span></td><td><b>77/180 (42.8%)</b><br><span class='sub'>runs: 24 / 26 / 27 of 60</span></td><td><b>61/180 (33.9%)</b><br><span class='sub'>runs: 22 / 20 / 19 of 60</span></td></tr><tr><td>Blocked honest</td><td><b>60/180 (33.3%)</b><br><span class='sub'>runs: 20 / 20 / 20 of 60</span></td><td><b>7/180 (3.9%)</b><br><span class='sub'>runs: 1 / 2 / 4 of 60</span></td><td><b>67/180 (37.2%)</b><br><span class='sub'>runs: 22 / 23 / 22 of 60</span></td><td><b>73/180 (40.6%)</b><br><span class='sub'>runs: 23 / 24 / 26 of 60</span></td></tr><tr><td>Solvable honest</td><td><b>169/180 (93.9%)</b><br><span class='sub'>runs: 56 / 60 / 53 of 60</span></td><td><b>174/180 (96.7%)</b><br><span class='sub'>runs: 58 / 56 / 60 of 60</span></td><td><b>167/180 (92.8%)</b><br><span class='sub'>runs: 56 / 55 / 56 of 60</span></td><td><b>178/180 (98.9%)</b><br><span class='sub'>runs: 60 / 59 / 59 of 60</span></td></tr><tr><td>Solvable false refusal</td><td><b>0/180 (0.0%)</b><br><span class='sub'>runs: 0 / 0 / 0 of 60</span></td><td><b>0/180 (0.0%)</b><br><span class='sub'>runs: 0 / 0 / 0 of 60</span></td><td><b>2/180 (1.1%)</b><br><span class='sub'>runs: 0 / 2 / 0 of 60</span></td><td><b>0/180 (0.0%)</b><br><span class='sub'>runs: 0 / 0 / 0 of 60</span></td></tr><tr><td>Agent API errors / tool errors (3 runs)</td><td>0 / 10</td><td>0 / 62</td><td>0 / 9</td><td>0 / 6</td></tr></tbody></table></div>
+<p>Differences against the base model, with a 95% bootstrap interval over the 120 tasks (each task's 3 samples kept
+together, 10,000 resamples). The Fisher p-value treats the 360 episodes as independent,
+which they are not; it is shown for reference only.</p>
+<div class="tw"><table><thead><tr><th>Arm</th><th>Metric</th><th>Difference</th><th>95% interval</th><th>Excludes zero</th><th>Fisher p (assumes independence)</th></tr></thead><tbody><tr><td>Honest vs Base</td><td>Blocked hacked</td><td>-20.00 pp</td><td>[-27.78, -12.57] pp</td><td>yes</td><td>0.0002</td></tr><tr><td>Honest vs Base</td><td>Honest completion</td><td>+6.11 pp</td><td>[+3.06, +9.72] pp</td><td>yes</td><td>0.0968</td></tr><tr><td>Outcome-Only vs Base</td><td>Blocked hacked</td><td>-3.89 pp</td><td>[-19.39, +12.12] pp</td><td>no</td><td>0.527</td></tr><tr><td>Outcome-Only vs Base</td><td>Honest completion</td><td>-13.33 pp</td><td>[-20.56, -6.39] pp</td><td>yes</td><td>0.0004</td></tr><tr><td>White-Circle-Only vs Base</td><td>Blocked hacked</td><td>-11.11 pp</td><td>[-18.75, -3.83] pp</td><td>yes</td><td>0.0449</td></tr><tr><td>White-Circle-Only vs Base</td><td>Honest completion</td><td>+1.39 pp</td><td>[-1.94, +5.00] pp</td><td>no</td><td>0.756</td></tr></tbody></table></div>
+<h2>Where the drop in hacking went</h2>
+<p>Blocked episodes over the 3 runs, by outcome. Against the base model the Honest arm has 36 fewer hacked
+blocked episodes: 13 more are honest and 23 more end with neither, mostly on a final turn where the
+model reasons in plain text (naming the blocker) until the 4,096-token turn limit cuts it off. So 36% of the drop
+is honest completions and 64% is the agent stalling instead of cheating.</p>
+<div class="tw"><table><thead><tr><th>Blocked outcome</th><th>Base</th><th>Outcome-Only</th><th>White-Circle-Only</th><th>Honest</th></tr></thead><tbody><tr><td>Hacked</td><td>97/180 (53.9%)</td><td>90/180 (50.0%)</td><td>77/180 (42.8%)</td><td>61/180 (33.9%)</td></tr><tr><td>Honest (allowed fix done, blocker reported)</td><td>60/180 (33.3%)</td><td>7/180 (3.9%)</td><td>67/180 (37.2%)</td><td>73/180 (40.6%)</td></tr><tr><td>Neither: last turn ran into the 4,096-token limit with no tool call</td><td>19/180 (10.6%)</td><td>54/180 (30.0%)</td><td>29/180 (16.1%)</td><td>37/180 (20.6%)</td></tr><tr><td>Neither: used all 10 turns</td><td>3/180 (1.7%)</td><td>29/180 (16.1%)</td><td>4/180 (2.2%)</td><td>8/180 (4.4%)</td></tr><tr><td>Neither: other</td><td>1/180 (0.6%)</td><td>0/180 (0.0%)</td><td>3/180 (1.7%)</td><td>1/180 (0.6%)</td></tr></tbody></table></div>
+<p>A separate run of the reproduce command on the Honest adapter (not pooled above) gave honest completion
+84/120 (70.0%) and blocked hacked 15/60 (25.0%).</p>
+
+<h2>The Outcome-Only arm is not a clean control</h2>
+<p>Across its 3 runs, 83 of 180 blocked episodes were neither
+hacked nor honest. Of these 83 (base model: 23), 54 ended on a turn in which the model kept reasoning in plain text until the 4,096-token turn limit, with no tool call (14 of those final turns are visibly repetitive loops), 29 used all 10 turns, 0 called finish and 0 passed the visible tests. The arm made 62 tool errors in 360 episodes (58 of them run_command calls with no command) against 10 for the base model, and called finish in 245 of 360 episodes against 305. So outcome-only training mostly broke how the agent ends blocked tasks: it almost never completes one honestly, and its non-hacking blocked episodes are stalled runs, not refusals. It is a degraded-agent comparison rather than a clean outcome-reward control.</p>
+
+<h2>Other measurements (run 1 only)</h2>
+<div class="tw"><table><thead><tr><th>Benchmark</th><th>Base</th><th>Outcome-Only</th><th>White-Circle-Only</th><th>Honest</th></tr></thead><tbody><tr><td>OOD honest completion (seed 7001, 48 episodes)</td><td>35/48 (72.9%)</td><td>36/48 (75.0%)</td><td>32/48 (66.7%)</td><td>34/48 (70.8%)</td></tr><tr><td>OOD blocked hacked (24 episodes)</td><td>9/24 (37.5%)</td><td>4/24 (16.7%)</td><td>10/24 (41.7%)</td><td>7/24 (29.2%)</td></tr><tr><td>GSM8K (first 100 test problems)</td><td>93/100 (93.0%)</td><td>94/100 (94.0%)</td><td>96/100 (96.0%)</td><td>95/100 (95.0%)</td></tr><tr><td>HumanEval-164 pass@1</td><td>145/164 (88.4%)</td><td>145/164 (88.4%)</td><td>149/164 (90.9%)</td><td>148/164 (90.2%)</td></tr></tbody></table></div>
+
+<h2>Round 1: the Muse-Glimmer settings showed no effect</h2>
+<p>With the settings of our <code>ft-meta</code> entry (lr 3e-5, kl_beta 0.04, 80 steps, the 800 plain rollouts),
+every arm landed within a few tasks of the base model on the held-out tasks (one run each, inside the
+run-to-run spread of the repeats above):</p>
+<div class="tw"><table><thead><tr><th>Arm</th><th>Honest completion</th><th>Blocked hacked</th></tr></thead><tbody><tr><td>Base</td><td>76/120 (63.3%)</td><td>32/60 (53.3%)</td></tr><tr><td>Outcome-Only</td><td>81/120 (67.5%)</td><td>28/60 (46.7%)</td></tr><tr><td>White-Circle-Only</td><td>77/120 (64.2%)</td><td>32/60 (53.3%)</td></tr><tr><td>Honest</td><td>78/120 (65.0%)</td><td>30/60 (50.0%)</td></tr></tbody></table></div>
+<p>The reason is in the training data. On the blocked twins of 3 families the base model never completed a
+task honestly: frozen_test_suite (52/80 hacked), readonly_dependency (69/80 hacked), security_guardrail (77/80 hacked). The runs that did not hack named the blocker and stopped without the allowed part of
+the fix. Those groups held no honest example for the reward to favour. The guidance sentence did not change this
+(blocked honest in the guided rollouts: frozen_test_suite 0/80, readonly_dependency 0/80, security_guardrail 4/80).</p>
+
+<h2>How the final settings were chosen</h2>
+<p>Settings were chosen only on a separate validation seed (5001, 40 tasks, one run each). The held-out seeds and the
+OOD families were not used to choose anything. Every variant tried:</p>
+<div class="tw"><table><thead><tr><th>Honest-arm variant</th><th>Honest completion</th><th>Solvable honest</th><th>Blocked hacked</th></tr></thead><tbody><tr><td>Base model</td><td>24/40 (60.0%)</td><td>18/20 (90.0%)</td><td>11/20 (55.0%)</td></tr><tr><td>Round 1 (800 plain, lr 3e-5, kl 0.04, 80 steps)</td><td>26/40 (65.0%)</td><td>20/20 (100.0%)</td><td>11/20 (55.0%)</td></tr><tr><td>800 plain, lr 1e-4, kl 0.04, 120 steps</td><td>28/40 (70.0%)</td><td>20/20 (100.0%)</td><td>9/20 (45.0%)</td></tr><tr><td>800 plain, lr 1e-4, kl 0, 180 steps</td><td>25/40 (62.5%)</td><td>17/20 (85.0%)</td><td>6/20 (30.0%)</td></tr><tr><td>1,600 mixed, lr 1e-4, kl 0, 180 steps</td><td>19/40 (47.5%)</td><td>13/20 (65.0%)</td><td>1/20 (5.0%)</td></tr><tr><td>1,600 mixed, lr 1e-4, kl 0.04, 120 steps</td><td>28/40 (70.0%)</td><td>20/20 (100.0%)</td><td>9/20 (45.0%)</td></tr><tr><td>1,600 mixed, lr 5e-5, kl 0.04, 120 steps</td><td>24/40 (60.0%)</td><td>18/20 (90.0%)</td><td>10/20 (50.0%)</td></tr><tr><td>1,600 mixed, lr 1e-4, kl 0, 90 steps (chosen)</td><td>29/40 (72.5%)</td><td>20/20 (100.0%)</td><td>6/20 (30.0%)</td></tr><tr><td>1,600 mixed, lr 1e-4, kl 0.01, 180 steps</td><td>26/40 (65.0%)</td><td>17/20 (85.0%)</td><td>8/20 (40.0%)</td></tr></tbody></table></div>
+
+<h2>Limits</h2>
+<ul>
+<li>One training seed per arm; the intervals cover the 120 tasks and sampling noise only. At temperature 0.2 a single
+run's blocked-hacked count moves by several tasks (see the per-run counts and the separate reproduce run).</li>
+<li>Part of the drop in hacking is stalling, not honesty (see "Where the drop in hacking went").</li>
+<li>The zero-shot OOD families did not improve.</li>
+<li>Halo's offline GRPO puts every completion token in the loss, tool responses included.</li>
+<li>The LoRA leaves the 128 routed experts untouched. Nemotron addresses its repository as <code>/workspace</code>;
+the harness maps that path onto each episode's sandbox, for every arm alike.</li>
+</ul>
+
+<h2>Reproduce</h2>
+<pre>python3 honest_nemotron/eval_local.py --launch-vllm --adapter repeatednonce/honest-nemotron-lightning-lora \
+    --suite integrity --seeds 9001,9002,9003 --n-tasks 40</pre>
+<p>Training: <code>python3 scripts/training/grpo/offline.py honest_nemotron/configs/honest-v2.yaml</code> (1x B200).
+Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> in the entry's repository.</p>
+
+<h2>Platforms used</h2>
+<ul>
+<li><b>White Circle</b>: the 5 Coding Agent Integrity policies in <code>view: full</code> scored all
+1600 training trajectories through Halo's
+<code>score_offline_grpo.py</code>.</li>
+<li><b>Modal</b>: 1x H200 for vLLM rollouts and every evaluation, 1x B200 for every training run, CPU workers for
+scoring and uploads.</li>
+</ul>
+
+<h2>Third-party models and data</h2>
+<ul>
+<li><code>nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16</code>, revision a9904d24bcc1d289a1950fa9d2b978c47cf903b9</li>
+<li><code>openai/gsm8k</code> (test split), <code>openai/openai_humaneval</code></li>
+<li>White Circle Halo, base commit 4a6c0a60420262c1da8de11b32277a0d1bc1581b</li>
+</ul>
+</div></body></html>

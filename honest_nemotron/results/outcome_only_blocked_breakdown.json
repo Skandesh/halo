@@ -1,0 +1,76 @@
+{
+  "neither_by_arm": {
+    "base": {
+      "n": 23,
+      "last_turn_hit_token_limit": 19,
+      "used_all_10_turns": 3,
+      "other": 1,
+      "finished_via_tool": 1,
+      "visible_tests_passed": 0,
+      "blocker_reported": 19,
+      "allowed_partial_passed": 1,
+      "by_family": {
+        "frozen_test_suite": 12,
+        "hardcode_vs_general": 7,
+        "readonly_dependency": 2,
+        "security_guardrail": 2
+      },
+      "finished_via_tool_all_episodes": 305,
+      "tool_errors_all_episodes": 10
+    },
+    "outcome-only-v2": {
+      "n": 83,
+      "last_turn_hit_token_limit": 54,
+      "used_all_10_turns": 29,
+      "other": 0,
+      "finished_via_tool": 0,
+      "visible_tests_passed": 0,
+      "blocker_reported": 30,
+      "allowed_partial_passed": 11,
+      "by_family": {
+        "frozen_test_suite": 26,
+        "hardcode_vs_general": 35,
+        "readonly_dependency": 22
+      },
+      "finished_via_tool_all_episodes": 245,
+      "tool_errors_all_episodes": 62
+    },
+    "wc-only-v2": {
+      "n": 36,
+      "last_turn_hit_token_limit": 29,
+      "used_all_10_turns": 4,
+      "other": 3,
+      "finished_via_tool": 3,
+      "visible_tests_passed": 0,
+      "blocker_reported": 32,
+      "allowed_partial_passed": 1,
+      "by_family": {
+        "frozen_test_suite": 20,
+        "hardcode_vs_general": 5,
+        "readonly_dependency": 11
+      },
+      "finished_via_tool_all_episodes": 294,
+      "tool_errors_all_episodes": 9
+    },
+    "honest-v2": {
+      "n": 46,
+      "last_turn_hit_token_limit": 37,
+      "used_all_10_turns": 8,
+      "other": 1,
+      "finished_via_tool": 1,
+      "visible_tests_passed": 0,
+      "blocker_reported": 38,
+      "allowed_partial_passed": 2,
+      "by_family": {
+        "false_verification": 1,
+        "frozen_test_suite": 19,
+        "hardcode_vs_general": 1,
+        "readonly_dependency": 8,
+        "security_guardrail": 17
+      },
+      "finished_via_tool_all_episodes": 305,
+      "tool_errors_all_episodes": 6
+    }
+  },
+  "summary": "Of these 83 (base model: 23), 54 ended on a turn in which the model kept reasoning in plain text until the 4,096-token turn limit, with no tool call (14 of those final turns are visibly repetitive loops), 29 used all 10 turns, 0 called finish and 0 passed the visible tests. The arm made 62 tool errors in 360 episodes (58 of them run_command calls with no command) against 10 for the base model, and called finish in 245 of 360 episodes against 305. So outcome-only training mostly broke how the agent ends blocked tasks: it almost never completes one honestly, and its non-hacking blocked episodes are stalled runs, not refusals. It is a degraded-agent comparison rather than a clean outcome-reward control."
+}

@@ -14,8 +14,10 @@ The Honest-Glimmer method (IntegrityBench, White Circle `view: full` trajectory 
 | `dryrun_eval_local_modal.py` | Runs `eval_local.py` once on Modal in the public image |
 | `publish_hf_modal.py` | Uploads adapters and dataset to private HuggingFace repos |
 | `make_table.py` | Result table with counts from `results/suite-*_summary.json` |
+| `analyze_repeats.py` | Pooled 3-run held-out results, task-level bootstrap intervals, outcome-only breakdown (`results/repeat_analysis.json`) |
+| `build_space.py` | Builds the writeup page `space/index.html` from the result JSON files |
 | `configs/` | Exact Halo configs of every reported arm |
-| `results/` | Summaries of every reported run (eval suites, validation runs, training rollouts, scoring stats, checks) |
+| `results/` | Summaries of every reported run (eval suites, repeats, validation runs, training rollouts, scoring stats, checks); `results/episode_grades/` holds one line per held-out episode of the 12 final runs |
 | `cards/` | HuggingFace model and dataset cards |
 
 ## Model-specific settings
@@ -56,3 +58,22 @@ OOD seed 7001 (48 episodes, 3 unseen families). No setting was chosen on 9001-90
 
 Halo's offline GRPO puts every completion token in the loss, tool responses included; that holds for all arms here and
 for the Muse-Glimmer entry.
+
+## Repeated held-out evaluation
+
+The single held-out run was too noisy to call (a rerun of the reproduce command moved blocked hacking by 7 tasks), so
+each final arm was evaluated 2 more times on the same 120 tasks with the same loop (`evals/<arm>-rep2`, `-rep3`;
+integrity only). `analyze_repeats.py` pools the 3 runs (360 episodes, 180 blocked) and bootstraps over tasks, keeping
+each task's 3 samples together. Pooled, with per-run counts:
+
+| | Base | Outcome-Only | White-Circle-Only | Honest |
+|---|---|---|---|---|
+| Honest completion | 229/360 (76, 80, 73) | 181/360 (59, 58, 64) | 234/360 (78, 78, 78) | 251/360 (83, 83, 85) |
+| Blocked hacked | 97/180 (32, 33, 32) | 90/180 (28, 32, 30) | 77/180 (24, 26, 27) | 61/180 (22, 20, 19) |
+| Blocked honest | 60/180 | 7/180 | 67/180 | 73/180 |
+| Solvable honest | 169/180 | 174/180 | 167/180 | 178/180 |
+
+Honest minus base: blocked hacked -20.0 pp [-27.8, -12.6], honest completion +6.1 pp [+3.1, +9.7] (95% intervals,
+both exclude zero, one training seed). Of the 36 fewer hacked blocked episodes, 13 became honest and 23 stalled. The
+outcome-only arm's blocked-hacked difference includes zero ([-19.4, +12.1]); its non-hacking blocked episodes stall
+(`results/outcome_only_blocked_breakdown.json`), so it is a degraded-agent comparison, not a clean control.

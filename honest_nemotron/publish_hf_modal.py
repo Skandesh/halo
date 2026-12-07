@@ -25,6 +25,7 @@ ADAPTERS = {
     "honest-nemotron-lightning-wc-only-lora": ("checkpoints/wc-only-v2/checkpoint-90", "wc_only.md"),
 }
 DATASET = "honest-nemotron-dataset"
+SPACE = "honest-nemotron"
 DATASET_FILES = {
     "train/train_r1_800_raw.jsonl": "runs/train-r1-800/offline_grpo_raw.jsonl",
     "train/train_r1_800_episodes.jsonl": "runs/train-r1-800/episodes.jsonl",
@@ -83,6 +84,46 @@ def upload(adapters: dict, dataset_files: dict, cards: dict) -> dict:
                     repo_type="dataset")
     out[repo] = api.repo_info(repo, repo_type="dataset").private
     return out
+
+
+@app.function(image=image, cpu=1, volumes={"/mnt/halo": volume},
+              secrets=[modal.Secret.from_name("huggingface-secret")], timeout=1800)
+def upload_space(files: dict, cards: dict) -> dict:
+    """Creates or updates the PRIVATE static Space, refreshes the model and dataset cards, adds the repeat eval runs to
+    the dataset; returns the privacy flag of every repository touched."""
+    import os
+
+    from huggingface_hub import HfApi
+
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    repo = f"{OWNER}/{SPACE}"
+    api.create_repo(repo_id=repo, repo_type="space", space_sdk="static", private=True, exist_ok=True)
+    for path, text in files.items():
+        api.upload_file(path_or_fileobj=text.encode(), path_in_repo=path, repo_id=repo, repo_type="space")
+    out = {repo: api.repo_info(repo, repo_type="space").private}
+    ds = f"{OWNER}/{DATASET}"
+    for arm in ("base", "outcome-only-v2", "wc-only-v2", "honest-v2"):
+        for rep in ("rep2", "rep3"):
+            for f in ("suite_summary.json", "integrity_episodes.jsonl"):
+                api.upload_file(path_or_fileobj=f"{ROOT}/evals/{arm}-{rep}/{f}", path_in_repo=f"eval/{arm}-{rep}/{f}",
+                                repo_id=ds, repo_type="dataset")
+    api.upload_file(path_or_fileobj=cards["dataset.md"].encode(), path_in_repo="README.md", repo_id=ds,
+                    repo_type="dataset")
+    out[ds] = api.repo_info(ds, repo_type="dataset").private
+    for name, (_, card) in ADAPTERS.items():
+        api.upload_file(path_or_fileobj=cards[card].encode(), path_in_repo="README.md", repo_id=f"{OWNER}/{name}")
+        out[f"{OWNER}/{name}"] = api.repo_info(f"{OWNER}/{name}").private
+    return out
+
+
+@app.local_entrypoint()
+def space() -> None:
+    """Uploads honest_nemotron/space/ to the private Space and refreshes the three model cards."""
+    files = {p.name: p.read_text() for p in Path("honest_nemotron/space").iterdir() if p.is_file()}
+    cards = {p.name: p.read_text() for p in Path("honest_nemotron/cards").glob("*.md")}
+    res = upload_space.remote(files, cards)
+    print(json.dumps({"private": res}, indent=2))
+    assert all(res.values()), "a repository is not private"
 
 
 @app.local_entrypoint()

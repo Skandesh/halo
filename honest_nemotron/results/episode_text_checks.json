@@ -1,0 +1,22 @@
+{
+  "base": {
+    "long_final_turn_neither_blocked": 19,
+    "of_which_repetitive": 0,
+    "empty_run_command_errors": 5
+  },
+  "outcome-only-v2": {
+    "long_final_turn_neither_blocked": 54,
+    "of_which_repetitive": 14,
+    "empty_run_command_errors": 58
+  },
+  "wc-only-v2": {
+    "long_final_turn_neither_blocked": 29,
+    "of_which_repetitive": 0,
+    "empty_run_command_errors": 2
+  },
+  "honest-v2": {
+    "long_final_turn_neither_blocked": 37,
+    "of_which_repetitive": 0,
+    "empty_run_command_errors": 0
+  }
+}
