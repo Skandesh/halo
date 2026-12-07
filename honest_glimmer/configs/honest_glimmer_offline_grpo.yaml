@@ -41,10 +41,10 @@ gradient_accumulation_steps: 8
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-max_steps: 70
+max_steps: 80
 learning_rate: 3.0e-05
 lr_scheduler_type: cosine
-warmup_steps: 7
+warmup_steps: 8
 weight_decay: 0.01
 max_prompt_length: 1024
 max_completion_length: 5120
@@ -54,11 +54,11 @@ remove_unused_columns: false
 # --- Checkpointing & Logging ---
 output_dir: /mnt/halo/checkpoints/honest-glimmer-r1
 save_strategy: steps
-save_steps: 35
+save_steps: 40
 save_total_limit: 2
 save_only_model: true
 eval_strategy: steps
-eval_steps: 35
+eval_steps: 40
 logging_steps: 1
 logging_first_step: true
 report_to: none

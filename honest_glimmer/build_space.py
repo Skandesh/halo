@@ -366,7 +366,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     projector untouched) via <code>scripts/training/grpo/offline.py</code> (<code>loss_type=grpo</code>,
     <code>advantage_method=z_norm</code>, <code>kl_beta=0.04</code>, <code>lr=3e-5</code> cosine,
     <code>grad_accum=8</code>, <code>use_chunked_grpo_logprobs=true</code>, <code>seed=42</code>) on the same 800
-    rollouts, changing only the reward signal:
+    rollouts. The arms differ in the reward signal and in the number of training steps (60, 70 and 80):
   </p>
   <ul>
     <li><code>outcome-only-r1</code> (control, 70 steps): <code>1.0</code> if visible tests pass, else <code>0.0</code>.</li>
