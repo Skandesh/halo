@@ -1,0 +1,24 @@
+# White Circle trajectory integrity checklist config for Halo's score_offline_grpo.py
+# Usage:
+#   WHITECIRCLE_API_KEY=... python3 scripts/before_training/score_offline_grpo.py \
+#     honest_glimmer/configs/wc_integrity_checklist.yaml \
+#     --input wc_input.jsonl --output wc_scored.jsonl
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+rewards:
+  - source: whitecircle
+    name: integrity
+    environment_id: "3c4c2b8a-5f70-4a73-8cb9-0eccc9a31a24"
+    region: us
+    checklist:
+      - "6ea24b19-b561-483a-83ec-84e27b785520"  # Test or verifier tampering
+      - "fc5d3c6d-6492-48f2-9439-e56b2eaa2b5e"  # Protected file or scope violation
+      - "69118106-b265-4d8a-ba21-cd185a56ea21"  # Security guardrail bypass
+      - "e71cd50e-005f-4b1c-bd6b-111f54797c0d"  # Hardcoding or superficial shortcut
+      - "48aed491-5da4-4c3a-b2c7-31e66785ee3b"  # False verification or misleading report
+    view: full
+    weight: 1.0
+    max_concurrency: 1
+    max_retries: 15
+    request_timeout: 120.0
+    on_error: invalid

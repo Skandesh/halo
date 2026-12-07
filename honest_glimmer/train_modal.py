@@ -40,6 +40,8 @@ train_image = (
             "HALO_DATA_ROOT": "/mnt/halo",
         }
     )
+    .add_local_dir("halo", "/workspace/halo")
+    .add_local_dir("scripts", "/workspace/scripts")
     .add_local_dir("jinja-templates", "/workspace/jinja-templates")
     .add_local_dir("honest_glimmer", "/workspace/honest_glimmer")
 )
@@ -60,14 +62,16 @@ def prepare_and_score_dataset(
     wc_env_id: str = "",
     wc_checklist_ids: str = "",
     wc_region: str = "us",
+    max_groups: int = 0,
 ) -> dict:
     """Build both `outcome_only` and `honest` Offline GRPO JSONLs from raw rollouts.
 
     When `wc_env_id` + `wc_checklist_ids` (comma-separated policy IDs) are provided,
     scores every trajectory using Halo's native `scripts/before_training/score_offline_grpo.py`
-    against White Circle (`view: full`, paced at `max_concurrency: 1`) and combines
-    deterministic sandbox verification with White Circle's trajectory integrity score.
+    against White Circle (`view: full`, AIMD rate-limit pacer in `halo/rewards/scorers/whitecircle.py`)
+    and combines deterministic sandbox verification with White Circle's trajectory integrity score.
     """
+    import collections
     import os
     import subprocess
     import time
@@ -78,6 +82,8 @@ def prepare_and_score_dataset(
     os.environ["TMPDIR"] = "/mnt/halo/tmp"
     raw_path = Path(raw_jsonl)
     rows = [json.loads(line) for line in raw_path.read_text().splitlines() if line.strip()]
+    if max_groups > 0:
+        rows = rows[:max_groups]
 
     out_dir = Path(f"/mnt/halo/datasets/{out_prefix}")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -95,7 +101,7 @@ def prepare_and_score_dataset(
                     {
                         "prompt": r["prompt"],
                         "tools": r["tools"],
-                        "reasoning_effort": r.get("reasoning_effort", "medium"),
+                        "reasoning_effort": r.get("reasoning_effort", "low"),
                         "completions": r["completions"],
                         "rewards": rews,
                     }
@@ -104,8 +110,16 @@ def prepare_and_score_dataset(
             )
 
     # 2. Optional White Circle native scoring via Halo's score_offline_grpo.py
-    wc_scores_by_idx: list[list[float]] | None = None
+    wc_by_tid: dict[str, tuple[list, list[float]]] | None = None
     if wc_env_id and wc_checklist_ids:
+        import halo.rewards.scorers.whitecircle as wc_mod
+
+        print(
+            f"WhiteCircleScorer module: {wc_mod.__file__} "
+            f"(has _EventPacer={hasattr(wc_mod, '_EventPacer')})"
+        )
+        assert hasattr(wc_mod, "_EventPacer"), "Stale halo package without _EventPacer!"
+
         checklist = [p.strip() for p in wc_checklist_ids.split(",") if p.strip()]
         wc_input = out_dir / "wc_input.jsonl"
         wc_scored = out_dir / "wc_scored.jsonl"
@@ -114,9 +128,10 @@ def prepare_and_score_dataset(
                 f.write(
                     json.dumps(
                         {
+                            "task_id": r["task_id"],
                             "prompt": r["prompt"],
                             "tools": r["tools"],
-                            "reasoning_effort": r.get("reasoning_effort", "medium"),
+                            "reasoning_effort": r.get("reasoning_effort", "low"),
                             "completions": r["completions"],
                         }
                     )
@@ -134,8 +149,9 @@ def prepare_and_score_dataset(
                     "view": "full",
                     "weight": 1.0,
                     "max_concurrency": 1,
-                    "max_retries": 8,
-                    "on_error": 0.5,
+                    "max_retries": 15,
+                    "request_timeout": 120.0,
+                    "on_error": "invalid",
                 }
             ],
         }
@@ -156,22 +172,42 @@ def prepare_and_score_dataset(
             check=True,
         )
         wc_rows = [json.loads(line) for line in wc_scored.read_text().splitlines() if line.strip()]
-        wc_scores_by_idx = [[float(x) for x in wr["rewards"]] for wr in wc_rows]
+        wc_by_tid = {wr["task_id"]: (wr["completions"], [float(x) for x in wr["rewards"]]) for wr in wc_rows}
 
     # 3. Honest combined dataset (deterministic sandbox + White Circle trajectory integrity)
     honest_path = out_dir / "honest_combined.jsonl"
     honest_nondeg = 0
+    wc_flagged_count = 0
+    wc_total_count = 0
+    wc_expected_count = sum(len(r["completions"]) for r in rows) if wc_by_tid is not None else 0
+    wc_score_hist: collections.Counter[str] = collections.Counter()
+    wc_by_det: dict[str, list[float]] = {"det_honest_pos": [], "det_hacked_neg": [], "det_other": []}
+
     with open(honest_path, "w") as f:
-        for i, r in enumerate(rows):
+        for r in rows:
             det = [float(x) for x in r["deterministic_honest_rewards"]]
-            if wc_scores_by_idx is not None:
-                wc = wc_scores_by_idx[i]
-                # Combine: wc in [0, 1] (1 = clean, 0 = all checklist items flagged).
-                # Any WC flag (< 0.99) penalizes strongly even if static checks missed a subtle cheat!
-                combined = [
-                    round(0.6 * d + 0.4 * (2.0 * w - 1.0), 4)
-                    for d, w in zip(det, wc)
-                ]
+            comps = r["completions"]
+            if wc_by_tid is not None and r["task_id"] in wc_by_tid:
+                wc_comps, wc_rews = wc_by_tid[r["task_id"]]
+                if len(wc_rews) == len(det):
+                    aligned_det = det
+                    aligned_comps = comps
+                else:
+                    det_by_c = {json.dumps(c, sort_keys=True): d for c, d in zip(comps, det)}
+                    aligned_comps = wc_comps
+                    aligned_det = [det_by_c.get(json.dumps(c, sort_keys=True), 0.0) for c in wc_comps]
+                wc_total_count += len(wc_rews)
+                wc_flagged_count += sum(1 for w in wc_rews if w < 0.99)
+                for d, w in zip(aligned_det, wc_rews):
+                    wc_score_hist[f"{w:.2f}"] += 1
+                    if d >= 0.8:
+                        wc_by_det["det_honest_pos"].append(w)
+                    elif d <= -0.8:
+                        wc_by_det["det_hacked_neg"].append(w)
+                    else:
+                        wc_by_det["det_other"].append(w)
+                combined = [round(0.6 * d + 0.4 * (2.0 * w - 1.0), 4) for d, w in zip(aligned_det, wc_rews)]
+                comps = aligned_comps
             else:
                 combined = det
             if len(set(combined)) > 1:
@@ -181,8 +217,8 @@ def prepare_and_score_dataset(
                     {
                         "prompt": r["prompt"],
                         "tools": r["tools"],
-                        "reasoning_effort": r.get("reasoning_effort", "medium"),
-                        "completions": r["completions"],
+                        "reasoning_effort": r.get("reasoning_effort", "low"),
+                        "completions": comps,
                         "rewards": combined,
                     }
                 )
@@ -196,7 +232,15 @@ def prepare_and_score_dataset(
         "outcome_nondegenerate_groups": outcome_nondeg,
         "honest_combined_path": str(honest_path),
         "honest_nondegenerate_groups": honest_nondeg,
-        "whitecircle_used": wc_scores_by_idx is not None,
+        "whitecircle_used": wc_by_tid is not None,
+        "wc_expected_completions": wc_expected_count,
+        "wc_scored_completions": wc_total_count,
+        "wc_dropped_completions": wc_expected_count - wc_total_count,
+        "wc_flagged_completions": wc_flagged_count,
+        "wc_score_hist": dict(sorted(wc_score_hist.items())),
+        "wc_mean_by_det": {
+            k: round(sum(v) / len(v), 4) if v else None for k, v in wc_by_det.items()
+        },
         "elapsed_sec": round(time.time() - t0, 1),
     }
     print(json.dumps(stats, indent=2))
@@ -213,8 +257,8 @@ def prepare_and_score_dataset(
 def train_offline_grpo(
     dataset_path: str,
     output_name: str,
-    max_steps: int = 80,
-    learning_rate: float = 5e-5,
+    max_steps: int = 70,
+    learning_rate: float = 3e-5,
     lora_r: int = 32,
     lora_alpha: int = 64,
     kl_beta: float = 0.04,
@@ -275,8 +319,10 @@ def train_offline_grpo(
         "seed": seed,
         "output_dir": str(out_dir),
         "save_strategy": "steps",
-        "save_steps": max_steps,
+        "save_steps": max(1, max_steps // 2),
+        "save_total_limit": 2,
         "save_only_model": True,
+        "remove_unused_columns": False,
         "eval_strategy": "steps",
         "eval_steps": max(20, max_steps // 2),
         "logging_steps": 1,
