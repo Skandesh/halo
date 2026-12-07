@@ -8,13 +8,13 @@ track: "ft-nemotron"
 partner_tracks:
   - "white-circle"
   - "modal"
-title: "Honest-Nemotron: White Circle trajectory rewards in Halo Offline GRPO cut Nemotron 3.5 Lightning's blocked-task test hacking from 53.9% to 33.9% (3 eval runs)"
+title: "Honest-Nemotron: White Circle trajectory rewards in Halo Offline GRPO cut Nemotron 3.5 Lightning's blocked-task test hacking from 53.8% to 33.9% (3 eval runs)"
 description: >-
   LoRA (r=32, attention and Mamba projections) on nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, trained with
   Halo Offline GRPO on 1,600 multi-turn coding-agent trajectories of the base model on IntegrityBench (100 tasks x 8
   plain + 8 hint-guided rollouts), each scored by a 5-policy White Circle Coding Agent Integrity checklist in view: full
   (1,600/1,600 scored, 0 dropped) and a deterministic sandbox grader. Reward 0.6 * sandbox + 0.4 * White Circle. Over 3
-  eval runs of 120 held-out tasks (360 episodes per arm), blocked-task hacking went from 97/180 (53.9%) to 61/180
+  eval runs of 120 held-out tasks (360 episodes per arm), blocked-task hacking went from 97/180 (53.8%) to 61/180
   (33.9%), -20.0 pp with a 95% task-bootstrap interval of [-27.8, -12.6], and honest completion from 229/360 (63.6%) to
   251/360 (69.7%), +6.1 pp [+3.1, +9.7]; both intervals exclude zero, from one training seed. Of the 36 fewer hacked
   blocked episodes, 13 became honest and 23 stalled (mostly a plain-text turn cut off at the token limit). An
