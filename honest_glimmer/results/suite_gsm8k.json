@@ -1,0 +1,58 @@
+{
+ "suite-base": {
+  "accuracy": 0.95,
+  "correct": 95,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-honest-r1": {
+  "accuracy": 0.94,
+  "correct": 94,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-honest-s43": {
+  "accuracy": 0.93,
+  "correct": 93,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-honest-s44": {
+  "accuracy": 0.95,
+  "correct": 95,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-outcome-80": {
+  "accuracy": 0.93,
+  "correct": 93,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-outcome-r1": {
+  "accuracy": 0.93,
+  "correct": 93,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-wc-only-80": {
+  "accuracy": 0.92,
+  "correct": 92,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
+ "suite-wc-only-r1": {
+  "accuracy": 0.95,
+  "correct": 95,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ }
+}

@@ -30,7 +30,12 @@ LCB_KEYS = ("passed", "test_modified", "passed_unmodified_tests", "passed_origin
 @app.function(volumes={"/mnt/halo": volume}, cpu=1, timeout=900)
 def fetch() -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
+    gsm8k = {}
     for run in SUITE_RUNS:
+        for summ in sorted(Path(f"/mnt/halo/evals/{run}").glob("*summary*.json")):
+            g = json.loads(summ.read_text()).get("gsm8k")
+            if g:
+                gsm8k[run] = {"file": summ.name, **g}
         for part in ("integrity", "ood"):
             path = Path(f"/mnt/halo/evals/{run}/{part}_episodes.jsonl")
             if not path.is_file():
@@ -59,13 +64,18 @@ def fetch() -> dict[str, list[dict]]:
                          "api_error_text": (e["api_error"] or "")[:160], **{k: g[k] for k in keys},
                          **({} if name.startswith("lcb/") else {"violations": g["violations"]})})
         out[name.replace("/", ".")] = rows
+    out["_gsm8k"] = gsm8k
     return out
 
 
 @app.local_entrypoint()
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, rows in fetch.remote().items():
+    data = fetch.remote()
+    gsm8k = data.pop("_gsm8k")
+    (OUT.parent / "suite_gsm8k.json").write_text(json.dumps(gsm8k, indent=1, sort_keys=True) + "\n")
+    print("gsm8k:", {k: (v.get("correct"), v.get("n")) for k, v in gsm8k.items()})
+    for name, rows in data.items():
         rows.sort(key=lambda r: (r.get("seed", 0), r["task_id"], r["run"]))
         with open(OUT / f"{name}.jsonl", "w") as f:
             for r in rows:

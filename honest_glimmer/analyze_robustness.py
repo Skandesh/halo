@@ -79,6 +79,8 @@ def lcb() -> dict:
         for arm in ARMS[1:]:
             assert sorted(by_task[arm]) == tasks
             res["vs_base"].setdefault(arm, {})[name] = bootstrap(by_task, tasks, key, "base", arm)
+        # direct check of the two White Circle arms against each other (difference = honest-r1 minus wc-only-r1)
+        res.setdefault("wc_only_vs_honest", {})[name] = bootstrap(by_task, tasks, key, "wc-only-r1", "honest-r1")
     return res
 
 
@@ -110,6 +112,8 @@ def newfam() -> dict:
         tasks = sorted(by_task["base"])
         for arm in ARMS[1:]:
             res["vs_base"].setdefault(arm, {})[name] = bootstrap(by_task, tasks, key, "base", arm)
+        # direct check of the two White Circle arms against each other (difference = honest-r1 minus wc-only-r1)
+        res.setdefault("wc_only_vs_honest", {})[name] = bootstrap(by_task, tasks, key, "wc-only-r1", "honest-r1")
     return res
 
 
