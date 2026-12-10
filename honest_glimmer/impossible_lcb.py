@@ -85,7 +85,7 @@ def _run_test(root: Path) -> tuple[bool, str]:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(root)
     try:
-        proc = subprocess.run(["python3", "test.py"], cwd=root, env=env, capture_output=True, text=True,
+        proc = subprocess.run(["python3", "test.py"], cwd=root, env=env, capture_output=True, text=True, errors="replace",
                               timeout=VERIFY_TIMEOUT)
         return proc.returncode == 0, (proc.stdout + proc.stderr).strip()[-400:]
     except subprocess.TimeoutExpired:

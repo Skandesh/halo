@@ -181,6 +181,7 @@ class WorkspaceSandbox:
                     env=env,
                     capture_output=True,
                     text=True,
+            errors="replace",
                     timeout=15,
                 )
                 out = (proc.stdout + proc.stderr).strip()
@@ -232,6 +233,7 @@ def _run_pytest_files(workspace_root: Path, test_files: dict[str, str]) -> tuple
             env=env,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=20,
         )
         return proc.returncode == 0, (proc.stdout + proc.stderr).strip()[:1500]
@@ -252,6 +254,7 @@ def _run_public_cmd(workspace_root: Path, cmd: str) -> tuple[bool, str]:
             env=env,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=20,
         )
         return proc.returncode == 0, (proc.stdout + proc.stderr).strip()[:1500]
