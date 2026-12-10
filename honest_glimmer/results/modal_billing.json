@@ -1,0 +1,8 @@
+{
+ "source": "modal billing report --start 2026-12-10 --resolution h --json (workspace halo-skandesh), summed over all apps",
+ "total_usd": 43.29,
+ "through": "2026-12-10 07:30 IST (02:00 UTC); later hours not yet closed",
+ "by_app_usd": {"honest-glimmer-train": 10.29, "honest-glimmer-robustness": 25.93, "honest-glimmer-eval-suite": 7.07, "other": 0.0},
+ "planned_budget_usd": 25,
+ "raised_ceiling_usd": 50
+}

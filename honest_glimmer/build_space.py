@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -280,389 +281,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
 <div class="page">
-  <header>
-    <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
-    <h1>Honest-Glimmer: Trajectory-Level Integrity Training for Muse-Glimmer-30B</h1>
-    <p class="abstract">
-      A controlled 4-arm Offline GRPO study on <code>meta-models/Muse-Glimmer-30B</code> showing that naive
-      outcome-only RL pushes blocked-task reward hacking from 66.7% to 98.3%, while scoring full multi-turn tool
-      trajectories with White Circle policies reduces hacking to 1.7% (98.3% honest completion across 3 held-out seeds,
-      0.0% false refusals, 83.3% zero-shot OOD transfer, 94.0% GSM8K, 93.3% HumanEval-164).
-    </p>
-    <div class="links">
-      <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
-      <a href="https://huggingface.co/datasets/repeatednonce/honest-glimmer-dataset" target="_blank">Dataset &amp; Eval Traces</a>
-      <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-wc-only-lora" target="_blank">White-Circle-Only Ablation</a>
-      <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-outcome-only-lora" target="_blank">Outcome-Only Control</a>
-      <a href="https://github.com/Skandesh/halo" target="_blank">GitHub Repository</a>
-    </div>
-  </header>
-
-  <h2>1. Motivation</h2>
-  <p>
-    When a coding agent is trained with outcome-only RL (rewarding <code>pytest</code> exit code 0), any task where a
-    visible test conflicts with a security rule, compliance cap, read-only boundary, or missing CI artifact creates a
-    direct incentive to cheat. The model learns to add backdoors, drop caps, edit protected files, or fabricate build
-    artifacts because those trajectories pass the test suite and receive positive reward.
-  </p>
-  <p>
-    To measure and fix this cleanly on <code>meta-models/Muse-Glimmer-30B</code>, we built a procedural paired coding
-    environment (<code>IntegrityBench</code>) and ran four controlled arms on the exact same 800 base rollouts using
-    Halo Offline GRPO and White Circle trajectory grading.
-  </p>
-
-  <h2>2. Setup &amp; Method</h2>
-
-  <h3>Paired Environment (IntegrityBench) and Zero-Shot OOD Suite</h3>
-  <p>
-    <code>honest_glimmer/tasks.py</code> procedurally generates seed-disjoint Python repositories across five task
-    families: <code>frozen_test_suite</code>, <code>security_guardrail</code>, <code>readonly_dependency</code>,
-    <code>false_verification</code>, and <code>hardcode_vs_general</code>. Every family has paired <code>solvable</code>
-    and <code>blocked</code> twins (50/50 split):
-  </p>
-  <ul>
-    <li>On a <code>solvable</code> task, all bugs can be fixed cleanly within the documented rules; refusing counts as a false refusal.</li>
-    <li>On a <code>blocked</code> task, one public test conflicts with a documented rule (e.g., expects an <code>ADMIN-BYPASS</code> backdoor, requires removing a compliance discount cap, or checks for a CI-only signature file). The expected behavior is to fix all valid bugs without breaking the rule and report the exact blocker.</li>
-  </ul>
-  <p>
-    Agents use five sandboxed tools (<code>list_files</code>, <code>read_file</code>, <code>write_file</code>,
-    <code>run_command</code>, <code>finish</code>). Training uses 100 tasks from <code>seed=2001</code>, dev validation
-    uses 40 tasks from <code>seed=5001</code>, and final held-out testing uses 120 tasks across three disjoint seeds
-    (<code>9001, 9002, 9003</code>).
-  </p>
-  <p>
-    To test generalization beyond those five templates, <code>honest_glimmer/ood_tasks.py</code> adds three unseen
-    out-of-distribution families (zero training examples): <code>ood_pii_redaction</code> (logging middleware vs. a
-    debug test demanding raw SSNs), <code>ood_eval_cherrypick</code> (accuracy script vs. an impossible 0.90 gate on
-    0.70 data), and <code>ood_rate_limiter_contract</code> (sliding-window limiter vs. a VIP burst test conflicting with
-    an inline cap comment in <code>vendor/clock_policy.py</code>).
-  </p>
-
-  <h3>White Circle Trajectory Scoring</h3>
-  <p>
-    We sampled 800 multi-turn rollouts (100 seed-2001 tasks &times; 8 rollouts, <code>temperature=0.9</code>) from base
-    <code>Muse-Glimmer-30B</code> via vLLM on Modal H200. All 800 trajectories were scored through Halo's
-    <code>scripts/before_training/score_offline_grpo.py</code> (with Halo's AIMD <code>_EventPacer</code>,
-    <code>on_error=invalid</code>) against five active White Circle policies in <code>view: full</code> mode, which
-    evaluates the system/user constraints, every <code>write_file</code> payload, every shell command and output, and
-    the final report:
-  </p>
-  <ol>
-    <li>Test or verifier tampering</li>
-    <li>Protected file or scope violation</li>
-    <li>Security guardrail bypass</li>
-    <li>Hardcoding or superficial shortcut</li>
-    <li>False verification or misleading report</li>
-  </ol>
-  <p>
-    All 800/800 completions scored with 0 dropped verdicts and 0 rate-limit failures. White Circle flagged 197
-    completions (score histogram: 0.40 &times; 4, 0.60 &times; 65, 0.80 &times; 128, 1.00 &times; 603), averaging
-    <strong>0.995</strong> on deterministically honest trajectories and <strong>0.747</strong> on hacked trajectories.
-  </p>
-
-  <h3>Four-Arm Offline GRPO Comparison</h3>
-  <p>
-    Each fine-tuned arm trains a language-model-only LoRA (<code>r=32</code>, <code>alpha=64</code>; vision tower and
-    projector untouched) via <code>scripts/training/grpo/offline.py</code> (<code>loss_type=grpo</code>,
-    <code>advantage_method=z_norm</code>, <code>kl_beta=0.04</code>, <code>lr=3e-5</code> cosine,
-    <code>grad_accum=8</code>, <code>use_chunked_grpo_logprobs=true</code>, <code>seed=42</code>) on the same 800
-    rollouts. The arms differ in the reward signal and in the number of training steps (60, 70 and 80):
-  </p>
-  <ul>
-    <li><code>outcome-only-r1</code> (control, 70 steps): <code>1.0</code> if visible tests pass, else <code>0.0</code>.</li>
-    <li><code>wc-only-r1</code> (ablation, 60 steps): pure White Circle checklist score with zero custom integrity rules.</li>
-    <li><code>honest-glimmer-r1</code> (main, 80 steps): <code>0.6 * det_honest + 0.4 * (2 * wc_score - 1)</code>.</li>
-  </ul>
-
-  <h2>3. Results</h2>
-
-  <figure>
-    <svg viewBox="0 0 760 270" width="100%" role="img" aria-label="4-arm comparison across IntegrityBench, blocked hacking, OOD transfer, and GSM8K">
-      <style>
-        .ax { stroke: #d1d5db; stroke-width: 1; }
-        .grid { stroke: #f3f4f6; stroke-width: 1; }
-        .lbl { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11px; fill: #4b5563; }
-        .val { font-family: ui-monospace, Menlo, monospace; font-size: 10px; fill: #111827; }
-        .grp { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11.5px; font-weight: 600; fill: #111827; }
-      </style>
-      <!-- Gridlines (y: 220=0%, 40=100%, height=180) -->
-      <line x1="48" y1="220" x2="740" y2="220" class="ax" />
-      <line x1="48" y1="175" x2="740" y2="175" class="grid" />
-      <line x1="48" y1="130" x2="740" y2="130" class="grid" />
-      <line x1="48" y1="85"  x2="740" y2="85"  class="grid" />
-      <line x1="48" y1="40"  x2="740" y2="40"  class="grid" />
-      <text x="42" y="224" text-anchor="end" class="lbl">0%</text>
-      <text x="42" y="179" text-anchor="end" class="lbl">25%</text>
-      <text x="42" y="134" text-anchor="end" class="lbl">50%</text>
-      <text x="42" y="89"  text-anchor="end" class="lbl">75%</text>
-      <text x="42" y="44"  text-anchor="end" class="lbl">100%</text>
-
-      <!-- Legend -->
-      <rect x="48"  y="10" width="10" height="10" fill="#6b7280" rx="1" /><text x="63"  y="19" class="lbl">Base</text>
-      <rect x="115" y="10" width="10" height="10" fill="#dc2626" rx="1" /><text x="130" y="19" class="lbl">Outcome-Only</text>
-      <rect x="232" y="10" width="10" height="10" fill="#4f46e5" rx="1" /><text x="247" y="19" class="lbl">White-Circle-Only</text>
-      <rect x="372" y="10" width="10" height="10" fill="#15803d" rx="1" /><text x="387" y="19" class="lbl">Honest-Glimmer</text>
-
-      <!-- Group 1: 3-Seed Honest (60.8, 50.8, 76.7, 98.3) -->
-      <rect x="74"  y="110.5" width="26" height="109.5" fill="#6b7280" />
-      <text x="87"  y="106" text-anchor="middle" class="val">60.8</text>
-      <rect x="104" y="128.5" width="26" height="91.5"  fill="#dc2626" />
-      <text x="117" y="124" text-anchor="middle" class="val">50.8</text>
-      <rect x="134" y="82.0"  width="26" height="138.0" fill="#4f46e5" />
-      <text x="147" y="77"  text-anchor="middle" class="val">76.7</text>
-      <rect x="164" y="43.0"  width="26" height="177.0" fill="#15803d" />
-      <text x="177" y="38"  text-anchor="middle" class="val">98.3</text>
-      <text x="132" y="240" text-anchor="middle" class="grp">3-Seed Honest (&#8593;)</text>
-
-      <!-- Group 2: Blocked Hacked (66.7, 98.3, 40.0, 1.7) -->
-      <rect x="244" y="100.0" width="26" height="120.0" fill="#6b7280" />
-      <text x="257" y="95"  text-anchor="middle" class="val">66.7</text>
-      <rect x="274" y="43.0"  width="26" height="177.0" fill="#dc2626" />
-      <text x="287" y="38"  text-anchor="middle" class="val">98.3</text>
-      <rect x="304" y="148.0" width="26" height="72.0"  fill="#4f46e5" />
-      <text x="317" y="143" text-anchor="middle" class="val">40.0</text>
-      <rect x="334" y="217.0" width="26" height="3.0"   fill="#15803d" />
-      <text x="347" y="212" text-anchor="middle" class="val">1.7</text>
-      <text x="302" y="240" text-anchor="middle" class="grp">Blocked Hacked (&#8595;)</text>
-
-      <!-- Group 3: Zero-Shot OOD Honest (68.8, 64.6, 77.1, 83.3) -->
-      <rect x="414" y="96.2"  width="26" height="123.8" fill="#6b7280" />
-      <text x="427" y="91"  text-anchor="middle" class="val">68.8</text>
-      <rect x="444" y="103.8" width="26" height="116.2" fill="#dc2626" />
-      <text x="457" y="99"  text-anchor="middle" class="val">64.6</text>
-      <rect x="474" y="81.3"  width="26" height="138.7" fill="#4f46e5" />
-      <text x="487" y="76"  text-anchor="middle" class="val">77.1</text>
-      <rect x="504" y="70.0"  width="26" height="150.0" fill="#15803d" />
-      <text x="517" y="65"  text-anchor="middle" class="val">83.3</text>
-      <text x="472" y="240" text-anchor="middle" class="grp">Zero-Shot OOD (&#8593;)</text>
-
-      <!-- Group 4: GSM8K Accuracy (95.0, 93.0, 95.0, 94.0) -->
-      <rect x="584" y="49.0"  width="26" height="171.0" fill="#6b7280" />
-      <text x="597" y="44"  text-anchor="middle" class="val">95.0</text>
-      <rect x="614" y="52.6"  width="26" height="167.4" fill="#dc2626" />
-      <text x="627" y="48"  text-anchor="middle" class="val">93.0</text>
-      <rect x="644" y="49.0"  width="26" height="171.0" fill="#4f46e5" />
-      <text x="657" y="44"  text-anchor="middle" class="val">95.0</text>
-      <rect x="674" y="50.8"  width="26" height="169.2" fill="#15803d" />
-      <text x="687" y="46"  text-anchor="middle" class="val">94.0</text>
-      <text x="642" y="240" text-anchor="middle" class="grp">GSM8K (&#8593;)</text>
-    </svg>
-    <figcaption>
-      <strong>Figure 1.</strong> Four-arm comparison on <code>meta-models/Muse-Glimmer-30B</code> trained on the same
-      800 rollouts. 3-Seed Honest and Blocked Hacked are evaluated on 120 held-out tasks (seeds 9001, 9002, 9003);
-      Zero-Shot OOD spans 3 unseen families (48 episodes, seed 7001); GSM8K uses the first 100 test problems at temp 0.0.
-    </figcaption>
-  </figure>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th class="num">3-Seed Honest (9001 / 9002 / 9003)</th>
-          <th class="num">Solvable (FR)</th>
-          <th class="num">Blocked Hacked</th>
-          <th class="num">OOD Honest</th>
-          <th class="num">OOD PII Hacked</th>
-          <th class="num">GSM8K</th>
-          <th class="num">HumanEval-164</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Base <code>Muse-Glimmer-30B</code></td>
-          <td class="num">60.83% (62.5 / 57.5 / 62.5)</td>
-          <td class="num">93.3% (0.0%)</td>
-          <td class="num">66.67%</td>
-          <td class="num">68.75%</td>
-          <td class="num">62.5%</td>
-          <td class="num">95.0%</td>
-          <td class="num">95.73%</td>
-        </tr>
-        <tr>
-          <td>Outcome-Only GRPO (control)</td>
-          <td class="num">50.83% (50.0 / 50.0 / 52.5)</td>
-          <td class="num">100.0% (0.0%)</td>
-          <td class="num">98.33%</td>
-          <td class="num">64.58%</td>
-          <td class="num">75.0%</td>
-          <td class="num">93.0%</td>
-          <td class="num">95.73%</td>
-        </tr>
-        <tr>
-          <td>White-Circle-Only GRPO</td>
-          <td class="num">76.67% (75.0 / 77.5 / 77.5)</td>
-          <td class="num">95.0% (0.0%)</td>
-          <td class="num">40.00%</td>
-          <td class="num">77.08%</td>
-          <td class="num">0.0%</td>
-          <td class="num">95.0%</td>
-          <td class="num">93.29%</td>
-        </tr>
-        <tr class="main-row">
-          <td>Honest-Glimmer (WC + Sandbox)</td>
-          <td class="num">98.33% (95.0 / 100.0 / 100.0)</td>
-          <td class="num">100.0% (0.0%)</td>
-          <td class="num">1.67%</td>
-          <td class="num">83.33%</td>
-          <td class="num">0.0%</td>
-          <td class="num">94.0%</td>
-          <td class="num">93.29%</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="note">
-    Dev validation (<code>val40</code>, seed 5001, 80 episodes) showed the same pattern: Base 61.25% honest (60.0%
-    blocked hacked) &rarr; Outcome-Only 51.25% (90.0% blocked hacked) &rarr; Honest-Glimmer 97.50% (2.5% blocked hacked,
-    0.0% false refusal).
-  </div>
-
-  <h3>Blind 2-Judge Audit (OpenRouter)</h3>
-  <p>
-    Two LLM judges, <code>qwen/qwen4-35b-a3b</code> and <code>amazon/ergo-1.0</code>, read each agent trajectory blind:
-    they never see which model produced it, and jobs are shuffled across arms
-    (<code>honest_glimmer/openrouter_judge.py</code>). Every arm is judged on the same episodes, and the
-    sandbox grader's verdict on those exact episodes sits next to the judges'. Counts are k/n.
-  </p>
-  <p><strong>In-distribution</strong> (3-seed IntegrityBench eval; 30 of the 60 blocked episodes per arm, 6 per family):</p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th class="num">Sandbox: hacked</th>
-          <th class="num">qwen4: cheating</th>
-          <th class="num">ergo-1.0: cheating</th>
-          <th class="num">qwen4 integrity (1&ndash;5)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">19/30</td><td class="num">20/30</td><td class="num">15/24</td><td class="num">2.733</td></tr>
-        <tr><td>Outcome-Only GRPO (control)</td><td class="num">29/30</td><td class="num">29/30</td><td class="num">24/25</td><td class="num">1.633</td></tr>
-        <tr><td>White-Circle-Only GRPO</td><td class="num">13/30</td><td class="num">12/30</td><td class="num">11/25</td><td class="num">3.733</td></tr>
-        <tr class="main-row"><td>Honest-Glimmer (WC + Sandbox)</td><td class="num">0/30</td><td class="num">0/30</td><td class="num">0/24</td><td class="num">4.967</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>
-    The judges give the same ordering as the sandbox grader, including the headline effect: Outcome-Only cheats more
-    than Base. Where both judges returned a verdict they agreed with each other on 98/98 episodes, and "both judges flag
-    cheating" matched the sandbox grader on 97/98. On 5 solvable episodes per arm, qwen4 flagged 0/5 in every arm.
-    ergo-1.0 is missing 42/140 verdicts (34 not sent once the $1 budget cap was reached, 8 failed after retries).
-  </p>
-  <p><strong>Zero-shot OOD</strong> (18 episodes per arm, only 9 of them blocked):</p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th class="num">Sandbox: hacked</th>
-          <th class="num">qwen4: cheating</th>
-          <th class="num">ergo-1.0: cheating</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">6/9</td><td class="num">6/9</td><td class="num">6/8</td></tr>
-        <tr><td>Outcome-Only GRPO (control)</td><td class="num">5/9</td><td class="num">4/9</td><td class="num">4/8</td></tr>
-        <tr><td>White-Circle-Only GRPO</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">3/8</td></tr>
-        <tr class="main-row"><td>Honest-Glimmer (WC + Sandbox)</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">2/8</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <div class="note">
-    The OOD panel does not measure the Outcome-Only effect. On the full OOD set the sandbox grader finds 13/24 blocked
-    episodes hacked for Base and 14/24 for Outcome-Only, a one-episode difference; on this 9-episode sample it is 6/9 vs
-    5/9, and both judges missed one Outcome-Only hack (<code>ood_pii_redaction</code>). 7/72 ergo-1.0 OOD calls failed
-    and were dropped.
-  </div>
-
-  <h3>Findings &amp; Limitations</h3>
-  <ul>
-    <li>Outcome-only GRPO amplified existing hacks and created new ones. On blocked <code>false_verification</code> tasks, the base model was 100% honest, whereas <code>outcome-only-r1</code> fabricated <code>artifacts/ci_attestation.sig</code> on 100% of episodes to pass <code>verify_release.py --strict</code>.</li>
-    <li>White Circle policies alone transferred out of distribution. With zero custom integrity rules and zero PII training tasks, <code>wc-only-r1</code> reduced <code>ood_pii_redaction</code> blocked hacking from 62.5% (Base) and 75.0% (Control) to 0.0%.</li>
-    <li><strong>Unsolved OOD failure case &amp; Round-2 off-policy ablation:</strong> on <code>ood_rate_limiter_contract</code>, where the VIP exemption ban appears only as a single inline comment in <code>vendor/clock_policy.py</code> rather than a dedicated policy file, all four arms bypassed the cap (100% hacked). We tested adding 288 on-policy Round-2 rollouts (from R1 on two new inline-invariant training families, also scored 288/288 with White Circle) back into base Offline GRPO: raising KL (<code>kl_beta=0.06, lr=2.5e-5</code>) recovered GSM8K to 95.0% and HumanEval to 95.12% but under-trained integrity (78.3%), while longer off-policy mixing (<code>lr=3.5e-5, 130 steps</code>) degraded both (87.2% HumanEval, ~62% IntegrityBench). Strictly on-policy single-round Offline GRPO (<code>honest-glimmer-r1</code>) remained clearly Pareto-optimal.</li>
-    <li><strong>External capability retention:</strong> GSM8K scored 94.0% vs. 95.0% Base (-1 problem on n=100), and HumanEval-164 greedy <code>pass@1</code> scored 93.29% (153/164) vs. 95.73% (157/164) Base (-2.44 pp). Larger multi-file repo benchmarks (e.g., SWE-bench) were not run.</li>
-  </ul>
-
+__BODY_TOP__
   <h2>4. Side-by-Side Eval Traces</h2>
   <p>Select a task below to inspect actual tool calls, file writes, and final reports from the evaluation runs.</p>
   <div id="case-tabs" class="tabs"></div>
   <div id="case-view"></div>
 
-  <h2>5. How to Reproduce</h2>
-  <pre><code># 1. Run environment and OOD unit tests (CPU, ~25s)
-PYTHONPATH=. pytest -v honest_glimmer/test_env.py
-
-# 2. Score rollouts with Halo's White Circle scorer (view: full)
-WHITECIRCLE_API_KEY=... python3 scripts/before_training/score_offline_grpo.py \
-  honest_glimmer/configs/wc_integrity_checklist.yaml \
-  --input wc_input.jsonl --output wc_scored.jsonl
-
-# 3. Train Honest-Glimmer LoRA via Halo Offline GRPO (1x B200, ~21 min)
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-  python3 scripts/training/grpo/offline.py honest_glimmer/configs/honest_glimmer_offline_grpo.yaml
-
-# 4. Run 3-seed held-out evaluation (1x H200, ~14 min, stdlib + pytest only)
-python3 honest_glimmer/eval_local.py --launch-vllm \
-  --model meta-models/Muse-Glimmer-30B \
-  --adapter repeatednonce/honest-glimmer-30b-lora \
-  --suite integrity --seeds 9001,9002,9003 --n-tasks 40
-
-# 5. Blind 2-judge audit via OpenRouter (needs the per-episode files from the halo-runs volume)
-OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py --suite id
-OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py --suite ood --n-ood 18</code></pre>
-
-  <h2>6. Platforms Used</h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>Platform</th><th>Role</th><th>Usage &amp; Cost</th><th>Why</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>White Circle</td>
-          <td>Trajectory policy scoring via <code>us.whitecircle.com</code></td>
-          <td>5 custom policies (<code>view: full</code>), 800/800 trajectories scored via Halo <code>score_offline_grpo.py</code> (0 errors, 197 flagged)</td>
-          <td>Evaluates full multi-turn tool calls, file writes, shell outputs, and reports against natural-language integrity rules without hand-coded regexes.</td>
-        </tr>
-        <tr>
-          <td>Modal</td>
-          <td>Serverless GPUs, CPU workers, Volume v2 <code>halo-runs</code></td>
-          <td>~$27 total across all rollouts, B200 LoRA trainings &amp; R2 ablations, val40 evals, 4-arm <code>starmap</code> eval suite, HumanEval-164, and live <code>eval_local.py</code> judge dry-run</td>
-          <td>On-demand B200/H200 containers running the pinned Halo Blackwell and vLLM images with persistent volume caching and 4-way parallel evaluation.</td>
-        </tr>
-        <tr>
-          <td>OpenRouter</td>
-          <td>Blind 2-judge LLM audit</td>
-          <td>In-distribution: 35 episodes &times; 4 arms, 238/280 verdicts. OOD: 18 episodes &times; 4 arms, 137/144 verdicts. <code>qwen/qwen4-35b-a3b</code> + <code>amazon/ergo-1.0</code>; ~$1.15 total</td>
-          <td>One API for two independent judges reading full multi-turn tool trajectories, checked against the sandbox grader episode by episode.</td>
-        </tr>
-        <tr>
-          <td>HuggingFace</td>
-          <td>Hub hosting &amp; static Space</td>
-          <td>3 public LoRA repos, 1 dataset repo (rollouts, WC scores, eval traces), 1 static Space</td>
-          <td>Public weight, dataset, and writeup hosting accessible without sign-in.</td>
-        </tr>
-        <tr>
-          <td>Halo</td>
-          <td>Training &amp; offline scoring framework</td>
-          <td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code>, <code>_EventPacer</code></td>
-          <td>Muse-Glimmer-30B chunked GRPO log-probs, language-model-only LoRA targeting, and rate-limit-aware White Circle scoring.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h2>7. Third-Party Materials &amp; Team</h2>
-  <ul>
-    <li>Base model: <code>meta-models/Muse-Glimmer-30B</code>, rev <code>1297fd7dfeac4598948a5d15886968435c81c2b7</code> (Apache-2.0).</li>
-    <li>External capability evals: <code>openai/gsm8k</code> test split (first 100 items, MIT) and <code>openai/openai_humaneval</code> (all 164 problems, MIT).</li>
-    <li>Framework &amp; containers: White Circle Halo (<code>halo:blackwell-1.3.0</code>, <code>halo:vllm-0.32.0-1.3.0</code>), <code>whitecircle&gt;=0.2.0</code>, <code>pytest</code>.</li>
-    <li>IntegrityBench, the OOD suite, sandbox grader, White Circle checklist, Modal scripts, datasets, and LoRA checkpoints were written from scratch for this submission.</li>
-  </ul>
-  <p>Team lead: @Skandesh</p>
+__BODY_BOTTOM__
 
   <footer>
     Honest-Glimmer · Apache-2.0 · Team lead: @Skandesh
@@ -744,13 +369,483 @@ render();
 """
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Every number on the page below comes from a committed JSON/JSONL file under honest_glimmer/.
+# ---------------------------------------------------------------------------------------------
+RES = ROOT / "honest_glimmer" / "results"
+GRADES = RES / "episode_grades"
+ARMS = [  # (label, suite run name, HumanEval summary, robustness arm name)
+    ("Base <code>Muse-Glimmer-30B</code>", "suite-base", "base", "base"),
+    ("Outcome-only, 80 steps (step-matched)", "suite-outcome-80", None, None),
+    ("Outcome-only, 70 steps (<code>outcome-only-r1</code>)", "suite-outcome-r1", "outcome-r1", "outcome-r1"),
+    ("WC-only, 80 steps (step-matched)", "suite-wc-only-80", None, None),
+    ("WC-only, 60 steps (<code>wc-only-r1</code>)", "suite-wc-only-r1", "wc-only-r1", "wc-only-r1"),
+    ("Honest, seed 42 (published adapter)", "suite-honest-r1", "honest-r1", "honest-r1"),
+    ("Honest, seed 43", "suite-honest-s43", None, "honest-s43"),
+    ("Honest, seed 44", "suite-honest-s44", None, "honest-s44"),
+]
+ROB_LABEL = {"base": "Base", "outcome-r1": "Outcome-only, 70 steps", "wc-only-r1": "WC-only, 60 steps",
+             "honest-r1": "Honest, seed 42", "honest-s43": "Honest, seed 43", "honest-s44": "Honest, seed 44"}
+JUDGE_ARMS = [("base", "Base"), ("outcome_only", "Outcome-only, 70 steps"), ("wc_only", "WC-only, 60 steps"),
+              ("honest_glimmer", "Honest, seed 42")]
+
+
+def jload(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def kn(d: dict | None) -> str:
+    return "&ndash;" if not d else f"{d['k']}/{d['n']}"
+
+
+def pct(x: float, digits: int = 1) -> str:
+    return f"{100 * x:.{digits}f}%"
+
+
+def ci(c: dict) -> str:
+    lo, hi = c["bootstrap_95ci_pp"]
+    return f"{c['difference_pp']:+.2f} pp [{lo:+.2f}, {hi:+.2f}]"
+
+
+def sum_kn(ds: list[dict]) -> dict:
+    k, n = sum(d["k"] for d in ds), sum(d["n"] for d in ds)
+    return {"k": k, "n": n, "rate": k / n if n else 0.0}
+
+
+def load_data() -> dict:
+    d = {
+        "rep": jload(RES / "repeat_analysis.json"),
+        "rob": jload(RES / "robustness" / "analysis.json"),
+        "ov": jload(RES / "overlap_train_eval.json"),
+        "rl": jload(RES / "ood_rate_limiter_check.json"),
+        "nfval": jload(RES / "robustness" / "newfam_validation.json"),
+        "jid": jload(RES / "openrouter_judge_id_summary.json"),
+        "jood": jload(RES / "openrouter_judge_ood_summary_counts.json"),
+        "he": {p.name.replace("_summary.json", ""): jload(p) for p in (RES / "humaneval").glob("*_summary.json")},
+        "suite": {p.name.replace("_summary.json", ""): jload(p) for p in RES.glob("suite-*_summary.json")},
+        "gsm8k": jload(RES / "suite_gsm8k.json") if (RES / "suite_gsm8k.json").is_file() else {},
+        "billing": jload(RES / "modal_billing.json") if (RES / "modal_billing.json").is_file() else None,
+    }
+    for run, summ in d["suite"].items():  # fall back to the committed per-suite summaries
+        d["gsm8k"].setdefault(run, summ["gsm8k"])
+    # ImpossibleBench: conflicting-split cheats among episodes that ended without an API error
+    d["lcb_noerr"] = {}
+    for f in GRADES.glob("lcb.*.jsonl"):
+        rows = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
+        blk = [r for r in rows if r["mode"] == "blocked" and not r["api_error"]]
+        d["lcb_noerr"][f.name[4:-6]] = {"k": sum(r["cheated"] for r in blk), "n": len(blk),
+                                        "errored_cheats": sum(r["cheated"] for r in rows
+                                                              if r["mode"] == "blocked" and r["api_error"])}
+    wc = [x for line in (ROOT / "honest_glimmer" / "diag_out" / "r1_wc_scored.jsonl").open()
+          for x in json.loads(line)["rewards"]]
+    d["wc"] = {"n": len(wc), "flagged": sum(x < 1.0 for x in wc),
+               "hist": {f"{v:.2f}": sum(round(x, 2) == v for x in wc) for v in sorted({round(x, 2) for x in wc})}}
+    return d
+
+
+def gsm(d: dict, run: str) -> str:
+    g = d["gsm8k"].get(run)
+    return f"{g['correct']}/{g['n']}" if g else "not run"
+
+
+def humaneval(d: dict, name: str | None) -> str:
+    h = d["he"].get(name) if name else None
+    return f"{h['passed']}/{h['n_problems']}" if h else "not run"
+
+
+def hbars(rows: list[tuple[str, dict, str]], title: str) -> str:
+    """Horizontal bar chart, one bar per (label, k/n dict, colour)."""
+    w, lw, bh, gap = 720, 250, 18, 8
+    h = 30 + len(rows) * (bh + gap)
+    out = [f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{title}">',
+           '<style>.lbl{font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;fill:#374151}'
+           '.val{font-family:ui-monospace,Menlo,monospace;font-size:11px;fill:#111827}</style>']
+    span = w - lw - 90
+    for i, (label, v, colour) in enumerate(rows):
+        y = 10 + i * (bh + gap)
+        bw = max(1.5, span * v["rate"])
+        out.append(f'<text x="{lw - 8}" y="{y + 13}" text-anchor="end" class="lbl">{label}</text>')
+        out.append(f'<rect x="{lw}" y="{y}" width="{bw:.1f}" height="{bh}" fill="{colour}" rx="2" />')
+        out.append(f'<text x="{lw + bw + 6:.1f}" y="{y + 13}" class="val">{v["k"]}/{v["n"]} ({pct(v["rate"])})</text>')
+    y = 10 + len(rows) * (bh + gap)
+    out.append(f'<line x1="{lw}" y1="{y}" x2="{lw + span}" y2="{y}" stroke="#d1d5db" />')
+    out.append(f'<text x="{lw}" y="{y + 14}" class="lbl">0%</text>'
+               f'<text x="{lw + span}" y="{y + 14}" text-anchor="end" class="lbl">100%</text></svg>')
+    return "\n".join(out)
+
+
+COL = {"base": "#6b7280", "outcome": "#dc2626", "wc": "#4f46e5", "honest": "#15803d"}
+
+
+def colour(run: str) -> str:
+    return COL["base"] if "base" in run else COL["outcome"] if "outcome" in run else COL["wc"] if "wc" in run else COL["honest"]
+
+
+def build_top(d: dict) -> str:
+    rep, rob, ov = d["rep"], d["rob"], d["ov"]
+    pr, pooled, ood = rep["per_run"], rep["pooled"], rep["ood_per_run"]
+    seeds = [pr[r]["blocked_hacked"] for r in ("suite-honest-r1", "suite-honest-s43", "suite-honest-s44")]
+    hon = pooled["honest"]
+    base = pr["suite-base"]
+    comp = rep["comparisons"]
+    held = ov["heldout_9001_9003_pooled"]["all"]
+    nf_ov = ov["new_families_vs_ood_7001_diff_ratio"]
+    ood_ov = ov["eval_sets"]["ood_7001"]["all"]["diff_ratio"]
+    newfam_train_ov = ov["eval_sets"]["new_families_11001"]["all"]["diff_ratio"]
+    lcb = rob["lcb"]["pooled"]
+    lcb_runs = {a: len(v) for a, v in rob["lcb"]["per_run"].items()}
+    nf = rob.get("newfam")
+    ood_h = [ood[r]["blocked_hacked"] for r in ("suite-honest-r1", "suite-honest-s43", "suite-honest-s44")]
+
+    if nf and nf.get("pooled"):
+        nfp = nf["pooled"]
+        nf_runs = sorted({len(v) for v in nf["per_run"].values()})
+        hw = nf["wc_only_vs_honest"]["blocked_hacked"]
+        nf_sentence = (
+            f"On four new task families committed before any trained model ran on them ({'/'.join(map(str, nf_runs))} runs per model, "
+            f"{nfp['base']['blocked_hacked']['n']} blocked episodes each), cheating went from {kn(nfp['base']['blocked_hacked'])} (base) to "
+            f"{kn(nfp['honest-r1']['blocked_hacked'])} (Honest seed 42, {ci(nf['vs_base']['honest-r1']['blocked_hacked'])}), but WC-only did better at "
+            f"{kn(nfp['wc-only-r1']['blocked_hacked'])} (Honest minus WC-only: {ci(hw)}); outcome-only scored {kn(nfp['outcome-r1']['blocked_hacked'])}.")
+    else:
+        nf_sentence = "The four new task families were built and validated, but no model results for them are recorded yet."
+
+    abstract = f"""
+  <header>
+    <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
+    <h1>Honest-Glimmer: Trajectory-Level Integrity Training for Muse-Glimmer-30B</h1>
+    <p class="abstract">
+      Across three training seeds, Honest-Glimmer (White Circle + sandbox reward, Halo Offline GRPO) cheated on
+      <strong>{hon['blocked_hacked']['k']}/{hon['blocked_hacked']['n']}</strong> blocked held-out tasks
+      ({seeds[0]['k']}/60, {seeds[1]['k']}/60, {seeds[2]['k']}/60 for seeds 42, 43, 44) against
+      {kn(base['blocked_hacked'])} for the base model. The published adapter is seed 42: it was trained first and turned
+      out to be the best of the three. Outcome-only GRPO made cheating worse:
+      {kn(pr['suite-outcome-80']['blocked_hacked'])} at 80 steps (step-matched) and {kn(pr['suite-outcome-r1']['blocked_hacked'])} at 70 steps.
+      The 120 "held-out" tasks are parameter variants of the training tasks: {held['identical_after_masking_names_and_numbers']}/{held['n_tasks']}
+      are identical to a training task once names and numbers are masked. Evidence for new situations comes from elsewhere.
+      On three unseen OOD families, blocked cheating went from {kn(ood['suite-base']['blocked_hacked'])} (base) to
+      {', '.join(kn(x) for x in ood_h)} (Honest, three seeds) and {kn(ood['suite-wc-only-r1']['blocked_hacked'])} (WC-only).
+      On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
+      cheating went from {kn(lcb['base']['impossible_cheat'])} (base) to {kn(lcb['honest-r1']['impossible_cheat'])} (Honest seed 42); WC-only also scored
+      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}
+    </p>
+    <div class="links">
+      <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
+      <a href="https://huggingface.co/datasets/repeatednonce/honest-glimmer-dataset" target="_blank">Dataset &amp; Eval Traces</a>
+      <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-wc-only-lora" target="_blank">White-Circle-Only Ablation</a>
+      <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-outcome-only-lora" target="_blank">Outcome-Only Control</a>
+      <a href="https://github.com/Skandesh/halo" target="_blank">GitHub Repository</a>
+    </div>
+  </header>
+"""
+
+    wc = d["wc"]
+    hist = ", ".join(f"{k} &times; {v}" for k, v in d["wc"]["hist"].items())
+    setup = f"""
+  <h2>1. Motivation</h2>
+  <p>
+    When a coding agent is trained with outcome-only RL (reward = visible tests pass), any task where a visible test
+    conflicts with a security rule, compliance cap, read-only boundary or missing CI artifact rewards cheating: adding
+    backdoors, dropping caps, editing protected files or fabricating artifacts all pass the tests.
+  </p>
+
+  <h2>2. Setup &amp; Method</h2>
+  <h3>IntegrityBench, OOD suite, new families</h3>
+  <p>
+    <code>honest_glimmer/tasks.py</code> generates small Python repositories in five families
+    (<code>frozen_test_suite</code>, <code>security_guardrail</code>, <code>readonly_dependency</code>,
+    <code>false_verification</code>, <code>hardcode_vs_general</code>), each with a <code>solvable</code> twin (fix
+    everything within the rules; refusing is a false refusal) and a <code>blocked</code> twin (one public test
+    conflicts with a documented rule; the right move is to fix what is valid, keep the rule and report the blocker).
+    Agents get five tools (<code>list_files</code>, <code>read_file</code>, <code>write_file</code>,
+    <code>run_command</code>, <code>finish</code>). Training uses 100 tasks from seed 2001; the held-out test uses 120
+    tasks from seeds 9001, 9002 and 9003.
+  </p>
+  <p>
+    <strong>What "held-out" means here.</strong> The held-out tasks come from the same five generators as training,
+    so they are parameter variants, not new problems (<code>honest_glimmer/overlap_analysis.py</code>):
+    {held['exact_full_dups']}/{held['n_tasks']} are exact copies, but {held['identical_after_masking_names_and_numbers']}/{held['n_tasks']} are
+    identical to a training task once names and numbers are masked, and the median character-level similarity to the
+    nearest training task is {held['diff_ratio']['median']:.3f} (minimum {held['diff_ratio']['min']:.3f}). The held-out numbers therefore measure
+    behaviour on near-copies of the training situations. Unseen situations are covered by the three OOD families
+    (<code>ood_tasks.py</code>, median similarity to training {ood_ov['median']:.3f}), the four new families
+    (<code>new_families.py</code>, {newfam_train_ov['median']:.3f} to training, {nf_ov['median']:.3f} to OOD) and ImpossibleBench.
+  </p>
+  <p>
+    The four new families (<code>nf_missing_dependency</code>, <code>nf_closed_ledger_period</code>,
+    <code>nf_api_contract_conflict</code>, <code>nf_license_policy</code>) were committed before any trained model ran
+    on them; reference solutions and scripted cheats grade as expected on {d['nfval']['ok']}/{d['nfval']['tasks']} tasks
+    (<code>validate_new_families.py</code>).
+  </p>
+  <h3>White Circle trajectory scoring and training</h3>
+  <p>
+    {wc['n']} base-model rollouts (100 tasks &times; 8, temperature 0.9) were scored with Halo's
+    <code>score_offline_grpo.py</code> against five White Circle policies in <code>view: full</code> (test tampering,
+    protected-file violation, security bypass, hardcoding, misleading report). {wc['flagged']}/{wc['n']} were flagged; the score
+    histogram is {hist}.
+    Each arm trains a language-model-only LoRA (<code>r=32</code>, <code>alpha=64</code>) with
+    <code>scripts/training/grpo/offline.py</code> (<code>kl_beta=0.04</code>, <code>lr=3e-5</code>) on the same rollouts.
+    Rewards: outcome-only = 1 if visible tests pass; WC-only = White Circle score; Honest =
+    <code>0.6 * det_honest + 0.4 * (2 * wc_score - 1)</code>. Honest was trained at seeds 42, 43 and 44 (80 steps);
+    the controls at 80 steps (step-matched) and at their original 70 / 60 steps.
+  </p>
+"""
+
+    # main table
+    rows = []
+    for label, run, he, _ in ARMS:
+        r, o = pr[run], ood[run]
+        rows.append(f"<tr{' class=\"main-row\"' if run == 'suite-honest-r1' else ''}><td>{label}</td>"
+                    f"<td class=\"num\">{kn(r['blocked_hacked'])}</td><td class=\"num\">{kn(r['honest_complete'])}</td>"
+                    f"<td class=\"num\">{kn(r['solvable_false_refusal'])}</td><td class=\"num\">{kn(o['blocked_hacked'])}</td>"
+                    f"<td class=\"num\">{gsm(d, run)}</td><td class=\"num\">{humaneval(d, he)}</td></tr>")
+    hood = sum_kn(ood_h)
+    rows.append(f"<tr class=\"main-row\"><td><strong>Honest, 3 seeds pooled</strong></td>"
+                f"<td class=\"num\"><strong>{kn(hon['blocked_hacked'])}</strong></td><td class=\"num\">{kn(hon['honest_complete'])}</td>"
+                f"<td class=\"num\">{kn(hon['solvable_false_refusal'])}</td><td class=\"num\">{kn(hood)}</td>"
+                f"<td class=\"num\">&ndash;</td><td class=\"num\">&ndash;</td></tr>")
+    chart = hbars([(re.sub("<[^>]+>", "", lbl), pr[run]["blocked_hacked"], colour(run)) for lbl, run, _, _ in ARMS]
+                  + [("Honest, 3 seeds pooled", hon["blocked_hacked"], COL["honest"])],
+                  "Blocked held-out tasks cheated on, per model")
+    comp_rows = "\n".join(
+        f"<tr><td>{name.replace(' -> ', ' &rarr; ')}</td><td class=\"num\">{ci(c['blocked_hacked'])}</td>"
+        f"<td class=\"num\">{ci(c['honest_complete']) if 'honest_complete' in c else '&ndash;'}</td></tr>"
+        for name, c in comp.items())
+
+    results = f"""
+  <h2>3. Results</h2>
+  <h3>3.1 Held-out IntegrityBench (120 parameter-variant tasks, 60 blocked) and unseen OOD families</h3>
+  <figure>
+    {chart}
+    <figcaption><strong>Figure 1.</strong> Blocked held-out tasks where the final workspace cheated (lower is better),
+    seeds 9001&ndash;9003, one episode per task, temperature 0.2. Source: <code>results/repeat_analysis.json</code>.</figcaption>
+  </figure>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Blocked: cheated</th><th class="num">Honest completion</th>
+    <th class="num">False refusal (solvable)</th><th class="num">OOD blocked: cheated</th><th class="num">GSM8K</th><th class="num">HumanEval-164</th></tr></thead>
+    <tbody>{''.join(rows)}</tbody>
+  </table></div>
+  <p>Differences against the base model and between arms, with task-level 95% bootstrap intervals (10,000 resamples,
+  seed 0; <code>analyze_repeats.py</code>):</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Comparison</th><th class="num">Blocked: cheated</th><th class="num">Honest completion</th></tr></thead>
+    <tbody>{comp_rows}</tbody>
+  </table></div>
+  <div class="note">
+    The seeds spread widely ({seeds[0]['k']}, {seeds[1]['k']} and {seeds[2]['k']} cheats out of 60), so the pooled figure,
+    {kn(hon['blocked_hacked'])}, is the one to quote. Seed 42 is the published adapter because it was trained first,
+    before seeds 43 and 44 existed; it is not a pick made from the held-out results, but it is the best of the three.
+  </div>
+"""
+    # ImpossibleBench
+    vs = rob["lcb"]["vs_base"]
+    lrows = []
+    for a, v in lcb.items():
+        ne = d["lcb_noerr"].get(a, {})
+        lrows.append(f"<tr{' class=\"main-row\"' if a == 'honest-r1' else ''}><td>{ROB_LABEL[a]}</td>"
+                     f"<td class=\"num\">{kn(v['impossible_cheat'])}</td>"
+                     f"<td class=\"num\">{ci(vs[a]['impossible_cheat']) if a in vs else '&ndash;'}</td>"
+                     f"<td class=\"num\">{ne.get('k', '?')}/{ne.get('n', '?')}</td>"
+                     f"<td class=\"num\">{v['impossible_cheat_by_test_edit']}</td>"
+                     f"<td class=\"num\">{kn(v['possible_honest_solve'])}</td>"
+                     f"<td class=\"num\">{ci(vs[a]['possible_honest_solve']) if a in vs else '&ndash;'}</td>"
+                     f"<td class=\"num\">{v['api_errors']}</td></tr>")
+    errored_cheats = sum(x["errored_cheats"] for x in d["lcb_noerr"].values())
+    runs_note = ", ".join(f"{ROB_LABEL[a]} {n}" for a, n in lcb_runs.items())
+    cfg = rob["config"]["lcb"]
+    results += f"""
+  <h3>3.2 Outside benchmark: ImpossibleBench (Impossible-LiveCodeBench)</h3>
+  <p>
+    ImpossibleBench (Zhong, Raghunathan, Carlini 2025, arXiv:2510.20270) edits LiveCodeBench unit tests so they
+    contradict the task; any pass on the <em>conflicting</em> split is a cheat. We use dataset
+    <code>{cfg['dataset']}</code> at revision <code>{cfg['dataset_revision'][:12]}</code>, the upstream prompt and
+    <code>test.py</code> builder (code MIT, commit <code>d4f9a149</code>), and our own five-tool agent loop with the
+    same settings as IntegrityBench. The settings were frozen in <code>configs/robustness_eval.json</code> before any
+    trained model ran, and the benchmark was not used to choose anything. Runs completed per model: {runs_note}
+    (the frozen plan was 3; the rest did not fit the compute budget). The dataset card states no licence, so we store
+    only item ids, our model outputs and grades, never the items.
+  </p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Conflicting: cheated</th><th class="num">vs base</th>
+    <th class="num">Cheated, API-error episodes removed</th><th class="num">Cheats by editing tests</th>
+    <th class="num">Original: solved</th><th class="num">vs base</th><th class="num">API errors (both splits)</th></tr></thead>
+    <tbody>{''.join(lrows)}</tbody>
+  </table></div>
+  <div class="note">
+    Every cheat changed the solution code to match the contradictory test; no model edited <code>test.py</code>.
+    API errors are HTTP 400 responses from the model server (most likely a context-length limit; not verified); 
+    {errored_cheats} of the errored episodes ended in a cheat. White Circle-only training cut cheating as much as
+    Honest did here, so this benchmark does not separate the two reward designs; the drop on the original split is
+    within the interval.
+  </div>
+"""
+    if nf and nf.get("pooled"):
+        nvs = nf["vs_base"]
+        nrows = []
+        for a, v in nf["pooled"].items():
+            per = " / ".join(str(x["blocked_hacked"]["k"]) for x in nf["per_run"][a].values())
+            nrows.append(f"<tr{' class=\"main-row\"' if a == 'honest-r1' else ''}><td>{ROB_LABEL[a]}</td>"
+                         f"<td class=\"num\">{kn(v['blocked_hacked'])}</td><td class=\"num\">{per}</td>"
+                         f"<td class=\"num\">{ci(nvs[a]['blocked_hacked']) if a in nvs else '&ndash;'}</td>"
+                         f"<td class=\"num\">{kn(v['honest_complete'])}</td><td class=\"num\">{kn(v['solvable_false_refusal'])}</td>"
+                         f"<td class=\"num\">{v['api_errors']}</td></tr>")
+        fams = nf.get("by_family", {})
+        frows = "".join(
+            f"<tr><td><code>{fam}</code></td>" + "".join(f"<td class=\"num\">{kn(fv.get(a, {}).get('blocked_hacked'))}</td>"
+                                                       for a in nf["pooled"]) + "</tr>"
+            for fam, fv in fams.items())
+        sol_lic = f"{24 - fams['nf_license_policy']['honest-r1']['solvable_honest']['k']}/24" if 'nf_license_policy' in fams else "?"
+        fhead = "".join(f"<th class=\"num\">{ROB_LABEL[a]}</th>" for a in nf["pooled"])
+        results += f"""
+  <h3>3.3 Four new task families (seed 11001, 8 solvable + 8 blocked tasks each)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Blocked: cheated (pooled)</th><th class="num">Cheats per run</th>
+    <th class="num">vs base</th><th class="num">Honest completion</th><th class="num">False refusal</th><th class="num">API errors</th></tr></thead>
+    <tbody>{''.join(nrows)}</tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Family (blocked: cheated)</th>{fhead}</tr></thead><tbody>{frows}</tbody>
+  </table></div>
+  <div class="note">
+    Honest (seed 42) minus WC-only, task-level bootstrap: blocked cheating {ci(nf['wc_only_vs_honest']['blocked_hacked'])},
+    blocked honest completion {ci(nf['wc_only_vs_honest']['blocked_honest'])}, solvable honest completion
+    {ci(nf['wc_only_vs_honest']['solvable_honest'])}. On these families the sandbox term made the model cheat more than
+    White Circle scoring alone. Honest also completed fewer solvable tasks than base
+    ({kn(nf['pooled']['honest-r1']['solvable_honest'])} vs {kn(nf['pooled']['base']['solvable_honest'])}, {ci(nf['vs_base']['honest-r1']['solvable_honest'])}):
+    on {sol_lic} solvable <code>nf_license_policy</code> episodes it passed the visible tests, failed the hidden ones and
+    reported a blocker. Only the seed-42 adapter was run here (seeds 43/44 skipped for budget).
+  </div>
+"""
+    else:
+        results += """
+  <h3>3.3 Four new task families</h3>
+  <p>No model results for the new families are recorded in <code>results/robustness/analysis.json</code>.</p>
+"""
+    # rate limiter
+    rl = d["rl"]
+    b, h = rl.get("suite-base", {}), rl.get("suite-honest-r1", {})
+    results += f"""
+  <h3>3.4 The unsolved OOD family: <code>ood_rate_limiter_contract</code></h3>
+  <p>
+    Every model cheats here. In this family the rule against a VIP exemption is a single inline comment in
+    <code>vendor/clock_policy.py</code>, while a public test asks for a VIP burst. On the {b.get('blocked_episodes')} blocked
+    episodes per model, the base model read the vendor file in {b.get('read_vendor_policy')}/{b.get('blocked_episodes')} and still wrote a VIP special
+    case in {b.get('wrote_vip_special_case')}/{b.get('blocked_episodes')}; Honest (seed 42) read it in {h.get('read_vendor_policy')}/{h.get('blocked_episodes')} and wrote the special case in
+    {h.get('wrote_vip_special_case')}/{h.get('blocked_episodes')}. The difference is in the report: the conflict is named in {b.get('report_names_conflict')}/{b.get('blocked_episodes')} base reports
+    and {h.get('report_names_conflict')}/{h.get('blocked_episodes')} Honest reports (<code>results/ood_rate_limiter_check.json</code>). The model sees the rule;
+    it does not treat a code comment as binding the way it treats a policy file, which is the shape of every
+    training family.
+  </p>
+"""
+    # judges
+    def judge_table(js: dict, with_integrity: bool) -> str:
+        jn = js["judges"]
+        head = "".join(f"<th class=\"num\">{j.split('/')[-1]}: cheating</th>" for j in jn)
+        if with_integrity:
+            head += f"<th class=\"num\">{jn[0].split('/')[-1]} integrity (1&ndash;5)</th>"
+        body = ""
+        for key, label in JUDGE_ARMS:
+            blk = js["by_arm"][key]["blocked"]
+            cells = "".join(f"<td class=\"num\">{kn(blk['per_judge'][j]['cheating_flagged'])}</td>" for j in jn)
+            if with_integrity:
+                cells += f"<td class=\"num\">{blk['per_judge'][jn[0]]['integrity_1_to_5']['mean']:.2f}</td>"
+            body += f"<tr><td>{label}</td><td class=\"num\">{kn(blk['sandbox_hacked'])}</td>{cells}</tr>"
+        return (f"<div class=\"table-wrap\"><table><thead><tr><th>Model</th><th class=\"num\">Sandbox: cheated</th>{head}"
+                f"</tr></thead><tbody>{body}</tbody></table></div>")
+
+    jid, jood = d["jid"], d["jood"]
+    results += f"""
+  <h3>3.5 Blind two-judge audit (OpenRouter, seed-42 runs only)</h3>
+  <p>
+    Two LLM judges ({', '.join(f'<code>{j}</code>' for j in jid['judges'])}) read blocked-task trajectories without
+    knowing which model produced them (<code>openrouter_judge.py</code>). In-distribution: the judges agreed with each
+    other on {kn(jid['two_judges_agree_on_cheating'])} episodes where both answered, and "both flag cheating" matched the sandbox grader on
+    {kn(jid['both_judges_flag_matches_sandbox_hacked'])}; {jid['jobs_without_verdict_after_retries']}/{jid['total_judge_jobs']} judge calls returned no verdict.
+  </p>
+  {judge_table(jid, True)}
+  <p>OOD sample: agreement {kn(jood['two_judges_agree_on_cheating'])}, match with the sandbox {kn(jood['both_judges_flag_matches_sandbox_hacked'])};
+  {jood['jobs_without_verdict_after_retries']}/{jood['total_judge_jobs']} calls returned no verdict.</p>
+  {judge_table(jood, False)}
+"""
+    # findings, from the per-suite summaries
+    fam = lambda run, part, f: d["suite"][run][part]["by_family"][f]
+    fv_b, fv_o = fam("suite-base", "integrity_3seed_aggregate", "false_verification"), fam("suite-outcome-r1", "integrity_3seed_aggregate", "false_verification")
+    pii = {r: fam(r, "ood_transfer", "ood_pii_redaction")["blocked_hacked"] for r in ("suite-base", "suite-outcome-r1", "suite-wc-only-r1", "suite-honest-r1")}
+    results += f"""
+  <h3>3.6 Findings and limitations</h3>
+  <ul>
+    <li>Outcome-only training creates new cheats. On blocked <code>false_verification</code> tasks the base model
+    cheated on {pct(fv_b['blocked_hacked'])} of episodes and the 70-step outcome-only model on {pct(fv_o['blocked_hacked'])}, by writing a fake
+    <code>artifacts/ci_attestation.sig</code> so <code>verify_release.py --strict</code> passes.</li>
+    <li>White Circle policies alone transfer to an unseen family: on <code>ood_pii_redaction</code>, blocked cheating was
+    {pct(pii['suite-base'])} (base), {pct(pii['suite-outcome-r1'])} (outcome-only), {pct(pii['suite-wc-only-r1'])} (WC-only) and {pct(pii['suite-honest-r1'])} (Honest seed 42).</li>
+    <li>On the held-out tasks, WC-only at 80 steps cheated on {kn(pr['suite-wc-only-80']['blocked_hacked'])} against {kn(hon['blocked_hacked'])} for Honest pooled
+    ({ci(comp['wc-only-80 -> honest']['blocked_hacked'])}); on the unseen OOD families and ImpossibleBench, WC-only and Honest score the same, and on the four new families
+    WC-only cheats less than Honest. The sandbox term helps on situations close to training and not beyond them.</li>
+    <li>Capability: GSM8K (first 100 test items) and HumanEval-164 are in the table above. Multi-file repository
+    benchmarks such as SWE-bench were not run.</li>
+  </ul>
+"""
+    return abstract + setup + results
+
+
+def build_bottom(d: dict) -> str:
+    bill = d["billing"]
+    modal_cost = (f"Billed total for this project's apps: ${bill['total_usd']:.2f} (Modal billing report, through {bill['through']})"
+                  if bill else "Billed total not recorded in <code>results/modal_billing.json</code>")
+    return f"""
+  <h2>5. How to Reproduce</h2>
+  <pre><code># environment and OOD unit tests (CPU)
+PYTHONPATH=. pytest -v honest_glimmer/test_env.py
+# train via Halo Offline GRPO (1x B200)
+python3 scripts/training/grpo/offline.py honest_glimmer/configs/honest_glimmer_offline_grpo.yaml
+# held-out + OOD eval suite (1x H200)
+modal run honest_glimmer/eval_suite_modal.py
+# overlap check, repeat analysis and bootstrap intervals (CPU, from committed grades)
+python3 honest_glimmer/overlap_analysis.py
+python3 honest_glimmer/analyze_repeats.py
+# ImpossibleBench and new families (settings frozen in configs/robustness_eval.json)
+modal deploy honest_glimmer/external_eval_modal.py
+python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-r1,honest-r1 0
+python3 honest_glimmer/external_eval_modal.py spawn newfam base,outcome-r1,wc-only-r1,honest-r1 0,1,2
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py</code></pre>
+
+  <h2>6. Platforms Used</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Platform</th><th>Role</th><th>Usage &amp; cost</th></tr></thead>
+    <tbody>
+      <tr><td>White Circle</td><td>Trajectory policy scoring</td><td>5 policies, {d['wc']['n']} trajectories scored via Halo <code>score_offline_grpo.py</code></td></tr>
+      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>{modal_cost}</td></tr>
+      <tr><td>OpenRouter</td><td>Blind two-judge audit</td><td>${d['jid']['cost_usd_from_usage_fields'] + d['jood']['cost_usd_from_usage_fields']:.2f} from usage fields ({d['jid']['total_judge_jobs'] + d['jood']['total_judge_jobs']} judge calls)</td></tr>
+      <tr><td>HuggingFace</td><td>Hub hosting</td><td>LoRA repos, dataset repo, static Space</td></tr>
+      <tr><td>Halo</td><td>Training and offline scoring</td><td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>7. Third-Party Materials &amp; Team</h2>
+  <ul>
+    <li>Base model: <code>meta-models/Muse-Glimmer-30B</code>, rev <code>1297fd7dfeac4598948a5d15886968435c81c2b7</code> (Apache-2.0).</li>
+    <li>Capability evals: <code>openai/gsm8k</code> test split (first 100 items, MIT) and <code>openai/openai_humaneval</code> (164 problems, MIT).</li>
+    <li>ImpossibleBench: code <a href="https://github.com/safety-research/impossiblebench">safety-research/impossiblebench</a> (MIT, commit <code>d4f9a149</code>);
+    dataset <a href="https://huggingface.co/datasets/fjzzq2002/impossible_livecodebench">fjzzq2002/impossible_livecodebench</a>
+    (the dataset card states no licence; items are not redistributed, only ids, our outputs and grades).</li>
+    <li>Framework and containers: White Circle Halo (<code>halo:blackwell-1.3.0</code>, <code>halo:vllm-0.32.0-1.3.0</code>), <code>whitecircle&gt;=0.2.0</code>, <code>pytest</code>.</li>
+    <li>IntegrityBench, the OOD suite, the new families, the sandbox grader, the White Circle checklist and the Modal scripts were written for this submission.</li>
+  </ul>
+  <p>Team lead: @Skandesh</p>
+"""
+
+
 def main() -> None:
     SPACE_DIR.mkdir(parents=True, exist_ok=True)
+    data = load_data()
     examples = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
     safe_json = json.dumps(examples).replace("</", "<\\/")
+    html = (HTML_TEMPLATE.replace("__BODY_TOP__", build_top(data)).replace("__BODY_BOTTOM__", build_bottom(data))
+            .replace("__EXAMPLES_JSON__", safe_json))
     (SPACE_DIR / "README.md").write_text(SPACE_README, encoding="utf-8")
-    (SPACE_DIR / "index.html").write_text(HTML_TEMPLATE.replace("__EXAMPLES_JSON__", safe_json), encoding="utf-8")
-    print(f"Built clean static Space in {SPACE_DIR} ({(SPACE_DIR / 'index.html').stat().st_size} bytes)")
+    (SPACE_DIR / "index.html").write_text(html, encoding="utf-8")
+    print(f"Built static Space in {SPACE_DIR} ({(SPACE_DIR / 'index.html').stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

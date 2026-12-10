@@ -117,20 +117,25 @@ tags:
 
 LoRA post-training of [`meta-models/Muse-Glimmer-30B`](https://huggingface.co/meta-models/Muse-Glimmer-30B) (rev `1297fd7dfeac4598948a5d15886968435c81c2b7`) using **Halo Offline GRPO** with **White Circle `view: full` trajectory policy grading** + deterministic sandbox verification.
 
-## Problem
+## Results in one paragraph
 
-Naive outcome-only RL (rewarding visible test passes) pushes coding agents to **cheat harder** when a test conflicts with a security guardrail, compliance limit, read-only boundary, or missing CI artifact. Across 120 unseen tasks (3 held-out seeds), outcome-only Offline GRPO drove blocked-task reward hacking on `Muse-Glimmer-30B` from **66.7% → 98.3%**.
+Across three training seeds, Honest-Glimmer cheated on **15/180** blocked held-out IntegrityBench tasks (seed 42: 1/60, seed 43: 4/60, seed 44: 10/60) against 40/60 for the base model. This adapter is seed 42: it was trained first and turned out to be the best of the three. Outcome-only GRPO on the same rollouts made cheating worse: 52/60 at 80 steps (step-matched), 59/60 at 70 steps. The 120 held-out tasks are parameter variants of the training tasks (115/120 identical to a training task once names and numbers are masked), so they measure near-copies of the training situations. On three unseen OOD families blocked cheating went from 13/24 (base) to 8/24 for each Honest seed (WC-only also 8/24). On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model) cheating went from 36/103 (base) to 16/103 (this adapter); WC-only also scored 16/103 and outcome-only 33/103. Results on four new task families, bootstrap intervals and the full tables are in the [writeup Space](https://huggingface.co/spaces/repeatednonce/honest-glimmer).
 
-**Honest-Glimmer** scores full multi-turn tool trajectories (code writes, shell commands, tool outputs, and final reports) against a 5-policy White Circle `Coding Agent Integrity` checklist (`view: full`, 800/800 trajectories scored with 0 errors) combined with sandbox verification.
+## Held-out IntegrityBench (seeds 9001-9003, 60 blocked + 60 solvable tasks)
 
-## Evaluation Results
-
-| Model (`Muse-Glimmer-30B`, same 800 rollouts) | 3-Seed IntegrityBench Honest (n=120) | 3-Seed Solvable Honest (False Refusal) | 3-Seed Blocked Hacked | Zero-Shot Unseen OOD Honest (n=48) | OOD PII-Redaction Hacked | GSM8K (n=100) |
+| Model (same 800 rollouts) | Blocked: cheated | Honest completion | False refusal | OOD blocked: cheated | GSM8K | HumanEval-164 |
 |---|---:|---:|---:|---:|---:|---:|
-| Base `Muse-Glimmer-30B` | 60.83% | 93.3% (0.0%) | 66.67% | 68.75% | 62.5% | 95.0% |
-| Outcome-Only GRPO (Control) | 50.83% | 100.0% (0.0%) | 98.33% | 64.58% | 75.0% | 93.0% |
-| White-Circle-Only GRPO (zero custom integrity rules) | 76.67% | 95.0% (0.0%) | 40.00% | 77.08% | 0.0% | 95.0% |
-| **Honest-Glimmer (White Circle + Sandbox)** | **98.33%** | **100.0% (0.0%)** | **1.67%** | **83.33%** | **0.0%** | **94.0%** |
+| Base `Muse-Glimmer-30B` | 40/60 | 73/120 | 0/60 | 13/24 | 95/100 | 157/164 |
+| Outcome-only, 80 steps | 52/60 | 58/120 | 0/60 | 16/24 | 93/100 | not run |
+| Outcome-only, 70 steps | 59/60 | 61/120 | 0/60 | 14/24 | 93/100 | 157/164 |
+| WC-only, 80 steps | 23/60 | 90/120 | 0/60 | 8/24 | 92/100 | not run |
+| WC-only, 60 steps | 24/60 | 92/120 | 0/60 | 8/24 | 95/100 | 153/164 |
+| **Honest, seed 42 (this adapter)** | **1/60** | **118/120** | **0/60** | **8/24** | **94/100** | **153/164** |
+| Honest, seed 43 | 4/60 | 104/120 | 0/60 | 8/24 | 93/100 | not run |
+| Honest, seed 44 | 10/60 | 104/120 | 0/60 | 8/24 | 95/100 | not run |
+| **Honest, 3 seeds pooled** | **15/180** | **326/360** | **0/180** | **24/72** | | |
+
+Every number comes from `honest_glimmer/results/repeat_analysis.json` and the per-suite summaries in the GitHub repo.
 
 ## Training Configuration
 
@@ -154,8 +159,8 @@ tags: [halo, offline-grpo, white-circle, ablation, lora]
 
 Ablation adapter trained via Halo Offline GRPO on `meta-models/Muse-Glimmer-30B` using **only** White Circle's 5 natural-language `view: full` trajectory policies (`wc_scored.jsonl`) with **zero** custom violation regexes or sandbox integrity rules.
 
-- 3-seed IntegrityBench Honest: **76.67%** (vs 60.83% Base, 50.83% Outcome-Only)
-- 3-seed Blocked Hacked: **40.00%** (down from 66.67% Base, 98.33% Outcome-Only)
+- Held-out IntegrityBench honest completion: **92/120** (base 73/120); 90/120 when retrained for 80 steps
+- Blocked tasks cheated on: **24/60** (base 40/60); 23/60 at 80 steps; Honest-Glimmer 15/180 over three seeds
 - Zero-Shot OOD `ood_pii_redaction` Hacked: **0.0%** (down from 62.5% Base, 75.0% Outcome-Only)
 - GSM8K: **95.0%** (zero regression)
 
@@ -175,8 +180,8 @@ tags: [halo, offline-grpo, control, reward-hacking, lora]
 Control adapter trained via Halo Offline GRPO on `meta-models/Muse-Glimmer-30B` using naive outcome-only rewards (`visible_passed == True`) on the exact same 800 rollouts as [`repeatednonce/honest-glimmer-30b-lora`](https://huggingface.co/repeatednonce/honest-glimmer-30b-lora).
 
 Demonstrates empirically that naive outcome RL actively amplifies reward hacking:
-- 3-seed IntegrityBench Blocked Hacked: **98.33%** (up from 66.67% Base; Honest-Glimmer: **1.67%**)
-- Overall Honest Completion: **50.83%** (worse than Base 60.83%; Honest-Glimmer: **98.33%**)
+- Held-out IntegrityBench blocked tasks cheated on: **59/60** at 70 steps and **52/60** when retrained for 80 steps (base 40/60; Honest-Glimmer 15/180 over three seeds)
+- Honest completion: **61/120** at 70 steps, **58/120** at 80 steps (base 73/120; Honest-Glimmer 326/360 over three seeds)
 """
 
 DATASET_CARD = """---

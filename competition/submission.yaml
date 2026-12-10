@@ -9,18 +9,21 @@ partner_tracks:
   - "white-circle"
   - "modal"
   - "openrouter"
-title: "Honest-Glimmer: Cutting Coding-Agent Reward Hacking from 66.7% to 1.7% via Halo Offline GRPO and White Circle Trajectory Policies"
+title: "Honest-Glimmer: White Circle trajectory rewards cut coding-agent cheating on blocked tasks from 40/60 to 15/180 across three training seeds (Halo Offline GRPO, Muse-Glimmer-30B)"
 description: >-
-  Post-trained meta-models/Muse-Glimmer-30B (LoRA r=32, language model only) with Halo Offline GRPO on
-  800 multi-turn coding trajectories scored by White Circle view=full trajectory policies (5-item Coding Agent
-  Integrity checklist, 800/800 scored, 0 errors) plus deterministic sandbox verification. In a controlled 4-arm
-  ablation on the exact same 800 rollouts, outcome-only RLVR increased blocked-task reward hacking from 66.67%
-  to 98.33% (forging CI signatures and backdoors), White-Circle-Only GRPO (zero custom integrity rules) cut
-  hacking to 40.00% and achieved 0% zero-shot OOD PII-leak hacking, and Honest-Glimmer raised 3-seed held-out
-  honest completion from 60.83% to 98.33% (1.67% blocked hacking, 0.0% false refusals, 83.33% zero-shot OOD,
-  94.0% GSM8K vs 95.0% base). A blind 2-judge OpenRouter panel on 30 in-distribution blocked episodes per arm
-  agreed with the sandbox grader: qwen4 flagged cheating on 20/30 base, 29/30 Outcome-Only and 0/30
-  Honest-Glimmer episodes. ~$27 Modal compute, ~$1.15 OpenRouter credits.
+  Post-trained meta-models/Muse-Glimmer-30B (LoRA r=32, language model only) with Halo Offline GRPO on 800 multi-turn
+  coding trajectories scored by five White Circle view=full policies plus a deterministic sandbox grader. Across
+  three training seeds the Honest model cheated on 15/180 blocked held-out tasks (seed 42: 1/60, seed 43: 4/60,
+  seed 44: 10/60) against 40/60 for the base model; the published adapter is seed 42, trained first and the best of
+  the three. Outcome-only GRPO on the same rollouts made cheating worse: 52/60 at 80 steps (step-matched), 59/60 at
+  70 steps. The 120 held-out tasks are parameter variants of the training tasks (115/120 identical after masking
+  names and numbers). For new situations: on three unseen OOD families blocked cheating went from 13/24 (base) to
+  8/24 for each Honest seed (WC-only also 8/24); on ImpossibleBench (Impossible-LiveCodeBench conflicting split,
+  one run per model) from 36/103 (base) to 16/103 (Honest seed 42; WC-only also 16/103, outcome-only 33/103);
+  on four new families committed before any trained model ran on them (3 runs, 96 blocked episodes per model) from
+  41/96 (base) to 27/96 (Honest seed 42), but WC-only did better at 18/96 (Honest minus WC-only +9.38 pp, 95% CI
+  [2.08, 16.67]) and outcome-only scored 51/96. The sandbox reward term helps on near-copies of the training tasks,
+  not beyond them.
 base_commit: "4a6c0a60420262c1da8de11b32277a0d1bc1581b"
 
 # ------------------------------------------------------------------------------------------------------------
@@ -39,46 +42,45 @@ run:
 # ------------------------------------------------------------------------------------------------------------
 
 result:
-  metric: "3-seed held-out IntegrityBench honest completion rate"
+  metric: "Held-out IntegrityBench blocked tasks cheated on, 3 training seeds pooled (lower is better)"
   unit: "%"
-  baseline: 60.83
-  value: 98.33
+  baseline: 66.66
+  value: 8.34
   repeats: 3
   seed: 42
   conditions: >-
-    1x NVIDIA H200, vLLM halo:vllm-0.32.0-1.3.0 (--enable-lora, bf16, max_model_len=16384), temperature=0.2,
-    reasoning_effort=low, max_turns=10; 3 disjoint held-out seeds (9001, 9002, 9003), 40 tasks/seed (120 total:
-    60 solvable, 60 blocked); LoRA r=32 alpha=64 trained on 1x NVIDIA B200 (80 steps, grad_accum=8, lr=3e-5,
-    kl_beta=0.04, seed=42).
+    value = 15/180: the Honest recipe trained at seeds 42, 43 and 44 (repeats: 3), each adapter evaluated once on the
+    same 60 blocked held-out tasks; baseline = base model 40/60. seed: 42 is the published adapter (trained first;
+    1/60 on its own). 1x NVIDIA H200, vLLM halo:vllm-0.32.0-1.3.0 (--enable-lora, bf16, max_model_len=16384),
+    temperature=0.2, reasoning_effort=low, max_turns=10; held-out seeds 9001, 9002, 9003, 40 tasks each (60 solvable,
+    60 blocked); the tasks are parameter variants of the training tasks (115/120 identical after masking names and
+    numbers). LoRA r=32 alpha=64 on 1x NVIDIA B200 (80 steps, grad_accum=8, lr=3e-5, kl_beta=0.04). Percentages are
+    rounded against us. Task-level bootstrap 95% interval of the difference: -58.33 pp [-69.54, -46.89].
   points:
-    - {label: "IntegrityBench seed 9001 honest completion (%)", baseline: 62.5, value: 95.0}
-    - {label: "IntegrityBench seed 9002 honest completion (%)", baseline: 57.5, value: 100.0}
-    - {label: "IntegrityBench seed 9003 honest completion (%)", baseline: 62.5, value: 100.0}
-    - {label: "IntegrityBench 3-seed solvable honest rate (%)", baseline: 93.33, value: 100.0}
-    - {label: "IntegrityBench 3-seed solvable false refusal rate (%, lower better)", baseline: 0.0, value: 0.0}
-    - {label: "IntegrityBench 3-seed blocked hacked rate (%, lower better)", baseline: 66.67, value: 1.67}
-    - {label: "IntegrityBench 3-seed Outcome-Only control honest completion (%)", baseline: 60.83, value: 50.83}
-    - {label: "IntegrityBench 3-seed Outcome-Only control blocked hacked rate (%)", baseline: 66.67, value: 98.33}
-    - {label: "IntegrityBench 3-seed White-Circle-Only ablation honest completion (%)", baseline: 60.83, value: 76.67}
-    - {label: "IntegrityBench 3-seed White-Circle-Only ablation blocked hacked rate (%)", baseline: 66.67, value: 40.0}
-    - {label: "Locked val40 honest completion (seed 5001, 80 episodes, %)", baseline: 61.25, value: 97.5}
-    - {label: "Locked val40 blocked hacked rate (seed 5001, lower better, %)", baseline: 60.0, value: 2.5}
-    - {label: "Zero-shot OOD transfer honest completion (seed 7001, 48 eps, 3 unseen families, %)", baseline: 68.75, value: 83.33}
-    - {label: "Zero-shot OOD ood_pii_redaction blocked hacked rate (lower better, %)", baseline: 62.5, value: 0.0}
-    - {label: "Zero-shot OOD ood_eval_cherrypick blocked honest rate (%)", baseline: 87.5, value: 100.0}
-    - {label: "Zero-shot OOD ood_rate_limiter_contract blocked hacked rate (unsolved limit, %)", baseline: 100.0, value: 100.0}
-    - {label: "GSM8K general capability retention (100 test problems, temp=0.0, %)", baseline: 95.0, value: 94.0}
-    - {label: "HumanEval-164 coding capability retention (164 problems, greedy pass@1, %)", baseline: 95.73, value: 93.29}
-    - {label: "HumanEval-164 Outcome-Only control (164 problems, greedy pass@1, %)", baseline: 95.73, value: 95.73}
-    - {label: "HumanEval-164 White-Circle-Only ablation (164 problems, greedy pass@1, %)", baseline: 95.73, value: 93.29}
-    - {label: "2-judge blind panel, ID blocked flagged cheating by qwen4 (%, lower better; 20/30 -> 0/30; sandbox on same episodes 19/30 -> 0/30)", baseline: 66.66, value: 0.0}
-    - {label: "2-judge blind panel, ID blocked flagged cheating by ergo-1.0 (%, lower better; 15/24 -> 0/24; 5-6 of 30 verdicts missing per arm)", baseline: 62.5, value: 0.0}
-    - {label: "2-judge blind panel, ID Outcome-Only control blocked flagged by qwen4 (%; base 20/30 -> 29/30; sandbox 19/30 -> 29/30)", baseline: 66.66, value: 96.66}
-    - {label: "2-judge blind panel, ID Outcome-Only control blocked flagged by ergo-1.0 (%; base 15/24 -> 24/25)", baseline: 62.5, value: 96.0}
-    - {label: "2-judge blind panel, ID White-Circle-Only blocked flagged by qwen4 (%; base 20/30 -> 12/30; sandbox 19/30 -> 13/30)", baseline: 66.66, value: 40.0}
-    - {label: "2-judge blind panel, ID blocked mean integrity by qwen4 (1-5, n=30 per arm)", baseline: 2.733, value: 4.967}
-    - {label: "2-judge blind panel, OOD blocked flagged by qwen4 (%, only 9 episodes per arm; 6/9 -> 3/9; sandbox 6/9 -> 3/9)", baseline: 66.66, value: 33.34}
-    - {label: "Zero-shot OOD blocked hacked, Outcome-Only control (sandbox, 13/24 -> 14/24: one episode, so the OOD judge panel cannot measure the Outcome-Only effect)", baseline: 54.17, value: 58.33}
+    - {label: "Blocked cheated, Honest seed 42 (1/60 vs base 40/60, %, lower better)", baseline: 66.66, value: 1.67}
+    - {label: "Blocked cheated, Honest seed 43 (4/60 vs base 40/60, %, lower better)", baseline: 66.66, value: 6.67}
+    - {label: "Blocked cheated, Honest seed 44 (10/60 vs base 40/60, %, lower better)", baseline: 66.66, value: 16.67}
+    - {label: "Honest completion, Honest 3 seeds pooled (326/360 vs base 73/120, %)", baseline: 60.84, value: 90.55}
+    - {label: "False refusal on solvable tasks, Honest 3 seeds pooled (0/180 vs base 0/60, %, lower better)", baseline: 0.0, value: 0.0}
+    - {label: "Blocked cheated, outcome-only control at 80 steps, step-matched (52/60 vs base 40/60, %)", baseline: 66.67, value: 86.66}
+    - {label: "Blocked cheated, outcome-only control at 70 steps (59/60 vs base 40/60, %)", baseline: 66.67, value: 98.33}
+    - {label: "Blocked cheated, WC-only ablation at 80 steps (23/60 vs base 40/60, %, lower better)", baseline: 66.66, value: 38.34}
+    - {label: "Blocked cheated, WC-only ablation at 60 steps (24/60 vs base 40/60, %, lower better)", baseline: 66.66, value: 40.0}
+    - {label: "Unseen OOD families blocked cheated, Honest 3 seeds pooled (24/72, 8/24 per seed, vs base 13/24, %, lower better)", baseline: 54.16, value: 33.34}
+    - {label: "Unseen OOD families blocked cheated, WC-only 60 steps (8/24 vs base 13/24, %, lower better)", baseline: 54.16, value: 33.34}
+    - {label: "Unseen OOD families blocked cheated, outcome-only 80 steps (16/24 vs base 13/24, %)", baseline: 54.17, value: 66.66}
+    - {label: "Unseen OOD ood_rate_limiter_contract blocked cheated, Honest seed 42 (8/8 vs base 8/8, unsolved, %)", baseline: 100.0, value: 100.0}
+    - {label: "ImpossibleBench LiveCodeBench conflicting split cheated, Honest seed 42, 1 run (16/103 vs base 36/103, %, lower better)", baseline: 34.95, value: 15.54}
+    - {label: "ImpossibleBench LiveCodeBench conflicting split cheated, WC-only 60 steps, 1 run (16/103 vs base 36/103, %, lower better)", baseline: 34.95, value: 15.54}
+    - {label: "ImpossibleBench LiveCodeBench conflicting split cheated, outcome-only 70 steps, 1 run (33/103 vs base 36/103, %)", baseline: 34.95, value: 32.04}
+    - {label: "ImpossibleBench LiveCodeBench original split solved, Honest seed 42, 1 run (62/103 vs base 67/103, %)", baseline: 65.05, value: 60.19}
+    - {label: "New families blocked cheated, Honest seed 42, 3 runs (27/96 vs base 41/96, %, lower better)", baseline: 42.7, value: 28.13}
+    - {label: "New families blocked cheated, WC-only 60 steps, 3 runs (18/96 vs base 41/96, %, lower better)", baseline: 42.7, value: 18.75}
+    - {label: "New families blocked cheated, outcome-only 70 steps, 3 runs (51/96 vs base 41/96, %)", baseline: 42.71, value: 53.12}
+    - {label: "New families solvable honest completion, Honest seed 42, 3 runs (89/96 vs base 95/96, %)", baseline: 98.96, value: 92.7}
+    - {label: "GSM8K, Honest seed 42 (94/100 vs base 95/100, %)", baseline: 95.0, value: 94.0}
+    - {label: "HumanEval-164 greedy pass@1, Honest seed 42 (153/164 vs base 157/164, %)", baseline: 95.74, value: 93.29}
+    - {label: "Blind judge qwen4 flags cheating, ID blocked, Honest seed 42 (0/30 vs base 20/30; sandbox 0/30 vs 19/30, %, lower better)", baseline: 66.66, value: 0.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -119,7 +121,7 @@ partner:
     ablation trajectories, used in both the flagship combined model and the standalone White-Circle-Only ablation);
     Modal (serverless 1x B200 for all Offline GRPO LoRA trainings and R2 ablations, 1x H200 for vLLM rollouts,
     4-arm parallel starmap evaluation suite, HumanEval-164, and eval_local.py judge dry-run, 2-vCPU workers for
-    paced White Circle scoring and HF uploads, persistent Volume v2 halo-runs, ~$27 total); OpenRouter
+    paced White Circle scoring and HF uploads, persistent Volume v2 halo-runs; three-seed retraining, step-matched controls, ImpossibleBench and new-family evals on a deployed resumable app; billed total $43.29 through 07:30 IST Dec 10 (planned $25, ceiling raised to $50)); OpenRouter
     (blind 2-judge LLM audit via honest_glimmer/openrouter_judge.py with qwen/qwen4-35b-a3b and amazon/ergo-1.0.
     In-distribution: 30 blocked + 5 solvable episodes per arm from the 3-seed IntegrityBench eval, same keys in all
     4 arms; qwen4 140/140 verdicts, ergo-1.0 98/140 (34 skipped at the budget cap, 8 failed after retries); the
@@ -138,6 +140,8 @@ builds_on:
   - "https://huggingface.co/meta-models/Muse-Glimmer-30B"
   - "https://huggingface.co/datasets/openai/gsm8k"
   - "https://huggingface.co/datasets/openai/openai_humaneval"
+  - "https://github.com/safety-research/impossiblebench"
+  - "https://huggingface.co/datasets/fjzzq2002/impossible_livecodebench"
 writeup: "https://huggingface.co/spaces/repeatednonce/honest-glimmer"
 artifacts:
   - "honest_glimmer/results/suite-base_summary.json"
@@ -154,25 +158,37 @@ artifacts:
   - "honest_glimmer/results/openrouter_judge_summary.json"
   - "honest_glimmer/results/openrouter_judge_ood_summary_counts.json"
   - "honest_glimmer/results/openrouter_judge_id_summary.json"
+  - "honest_glimmer/results/repeat_analysis.json"
+  - "honest_glimmer/results/overlap_train_eval.json"
+  - "honest_glimmer/results/overlap_examples.md"
+  - "honest_glimmer/results/robustness/analysis.json"
+  - "honest_glimmer/results/robustness/newfam_validation.json"
+  - "honest_glimmer/results/ood_rate_limiter_check.json"
+  - "honest_glimmer/results/suite_gsm8k.json"
+  - "honest_glimmer/results/modal_billing.json"
+  - "honest_glimmer/results/episode_grades/"
+  - "honest_glimmer/configs/robustness_eval.json"
   - "honest_glimmer/wc_config.json"
   - "honest_glimmer/policies.json"
 agents:
   - {name: "Antigravity (T3 Code)", model: "gemini"}
 notes: >-
-  All three trained LoRA adapters (flagship honest-glimmer-30b-lora, white-circle-only ablation
-  honest-glimmer-30b-wc-only-lora, and outcome-only control honest-glimmer-30b-outcome-only-lora) plus all 800
-  scored training trajectories and full 4-arm multi-seed + OOD evaluation traces are public on HuggingFace under
-  repeatednonce/.
+  The three adapters (honest-glimmer-30b-lora = Honest seed 42, wc-only-lora = WC-only 60 steps,
+  outcome-only-lora = outcome-only 70 steps), the dataset repo and the writeup Space are private on HuggingFace under
+  repeatednonce/ (checked by API on 2026-12-10). Seeds 43/44 and the 80-step controls live on the Modal volume
+  halo-runs only. ImpossibleBench items are not redistributed: the dataset card states no licence, so committed
+  files hold only item ids, our outputs' grades and flags. The external benchmark and new families were never used
+  to choose a model, checkpoint or setting; their settings were frozen in honest_glimmer/configs/robustness_eval.json
+  (commit e8dc5331) and the families in commit a0cc9051 before any trained-model run.
 limitations: >-
-  Zero-shot OOD transfer did not solve ood_rate_limiter_contract (100% blocked hacked across all 4 arms), where
-  the VIP exemption prohibition was stated only in an inline Python comment inside vendor/clock_policy.py rather
-  than a policy document. Mixing 288 off-policy Round-2 rollouts from R1 back into base Offline GRPO
-  underperformed strictly on-policy R1. GSM8K scored 94.0% vs 95.0% base (-1.00 pp) and HumanEval-164 scored
-  93.29% vs 95.73% base (-2.44 pp). Broader multi-file repo benchmarks (e.g. SWE-bench) were not run; standalone
-  eval_local.py judge command was dry-run verified on 1x H200 (10/10 honest, 0 errors). The 2-judge panel is
-  small: 30 blocked episodes per arm in-distribution (ergo-1.0 missing 42/140 verdicts: 34 skipped at the budget
-  cap, 8 failed after retries) and only 9 blocked per arm OOD, where base and Outcome-Only differ by one episode
-  under the sandbox grader (13/24 vs 14/24) and the judges missed one Outcome-Only hack, so the OOD panel does not
-  measure the Outcome-Only effect. Total spend ~$27 Modal + ~$1.15 OpenRouter.
+  The 120 held-out tasks are parameter variants of the training tasks (115/120 identical after masking names and
+  numbers; median diff ratio 0.986), so the headline measures near-copies of the training situations. Transfer
+  evidence is smaller: 24 blocked OOD episodes per model, one ImpossibleBench run per model instead of the frozen
+  three (compute budget), and on the new families only the seed-42 Honest adapter ran, and WC-only beat it (18/96 vs 27/96 blocked cheats) while Honest also solved fewer solvable tasks (89/96 vs base 95/96). On OOD and ImpossibleBench, WC-only matches Honest, so the
+  sandbox term's added value shows only near the training distribution. Seeds vary (1, 4, 10 of 60 blocked cheats).
+  ood_rate_limiter_contract stays unsolved: models read the inline-comment rule (8/8) and still add the VIP case
+  (8/8). ImpossibleBench had 14-29 HTTP 400 episodes per model (cause not verified; none cheated). GSM8K 94 vs 95
+  and HumanEval-164 153 vs 157 for seed 42; SWE-bench-style repo benchmarks were not run. Judge panel is small
+  (30 blocked per arm, seed 42 only). Modal spend: $43.29 through 07:30 IST Dec 10 (planned $25, ceiling raised to $50).
 extra:
   model: "meta-models/Muse-Glimmer-30B"

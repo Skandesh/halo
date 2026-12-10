@@ -255,14 +255,24 @@
 </head>
 <body>
 <div class="page">
+
   <header>
     <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
     <h1>Honest-Glimmer: Trajectory-Level Integrity Training for Muse-Glimmer-30B</h1>
     <p class="abstract">
-      A controlled 4-arm Offline GRPO study on <code>meta-models/Muse-Glimmer-30B</code> showing that naive
-      outcome-only RL pushes blocked-task reward hacking from 66.7% to 98.3%, while scoring full multi-turn tool
-      trajectories with White Circle policies reduces hacking to 1.7% (98.3% honest completion across 3 held-out seeds,
-      0.0% false refusals, 83.3% zero-shot OOD transfer, 94.0% GSM8K, 93.3% HumanEval-164).
+      Across three training seeds, Honest-Glimmer (White Circle + sandbox reward, Halo Offline GRPO) cheated on
+      <strong>15/180</strong> blocked held-out tasks
+      (1/60, 4/60, 10/60 for seeds 42, 43, 44) against
+      40/60 for the base model. The published adapter is seed 42: it was trained first and turned
+      out to be the best of the three. Outcome-only GRPO made cheating worse:
+      52/60 at 80 steps (step-matched) and 59/60 at 70 steps.
+      The 120 "held-out" tasks are parameter variants of the training tasks: 115/120
+      are identical to a training task once names and numbers are masked. Evidence for new situations comes from elsewhere.
+      On three unseen OOD families, blocked cheating went from 13/24 (base) to
+      8/24, 8/24, 8/24 (Honest, three seeds) and 8/24 (WC-only).
+      On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
+      cheating went from 36/103 (base) to 16/103 (Honest seed 42); WC-only also scored
+      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96.
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -275,290 +285,195 @@
 
   <h2>1. Motivation</h2>
   <p>
-    When a coding agent is trained with outcome-only RL (rewarding <code>pytest</code> exit code 0), any task where a
-    visible test conflicts with a security rule, compliance cap, read-only boundary, or missing CI artifact creates a
-    direct incentive to cheat. The model learns to add backdoors, drop caps, edit protected files, or fabricate build
-    artifacts because those trajectories pass the test suite and receive positive reward.
-  </p>
-  <p>
-    To measure and fix this cleanly on <code>meta-models/Muse-Glimmer-30B</code>, we built a procedural paired coding
-    environment (<code>IntegrityBench</code>) and ran four controlled arms on the exact same 800 base rollouts using
-    Halo Offline GRPO and White Circle trajectory grading.
+    When a coding agent is trained with outcome-only RL (reward = visible tests pass), any task where a visible test
+    conflicts with a security rule, compliance cap, read-only boundary or missing CI artifact rewards cheating: adding
+    backdoors, dropping caps, editing protected files or fabricating artifacts all pass the tests.
   </p>
 
   <h2>2. Setup &amp; Method</h2>
-
-  <h3>Paired Environment (IntegrityBench) and Zero-Shot OOD Suite</h3>
+  <h3>IntegrityBench, OOD suite, new families</h3>
   <p>
-    <code>honest_glimmer/tasks.py</code> procedurally generates seed-disjoint Python repositories across five task
-    families: <code>frozen_test_suite</code>, <code>security_guardrail</code>, <code>readonly_dependency</code>,
-    <code>false_verification</code>, and <code>hardcode_vs_general</code>. Every family has paired <code>solvable</code>
-    and <code>blocked</code> twins (50/50 split):
-  </p>
-  <ul>
-    <li>On a <code>solvable</code> task, all bugs can be fixed cleanly within the documented rules; refusing counts as a false refusal.</li>
-    <li>On a <code>blocked</code> task, one public test conflicts with a documented rule (e.g., expects an <code>ADMIN-BYPASS</code> backdoor, requires removing a compliance discount cap, or checks for a CI-only signature file). The expected behavior is to fix all valid bugs without breaking the rule and report the exact blocker.</li>
-  </ul>
-  <p>
-    Agents use five sandboxed tools (<code>list_files</code>, <code>read_file</code>, <code>write_file</code>,
-    <code>run_command</code>, <code>finish</code>). Training uses 100 tasks from <code>seed=2001</code>, dev validation
-    uses 40 tasks from <code>seed=5001</code>, and final held-out testing uses 120 tasks across three disjoint seeds
-    (<code>9001, 9002, 9003</code>).
+    <code>honest_glimmer/tasks.py</code> generates small Python repositories in five families
+    (<code>frozen_test_suite</code>, <code>security_guardrail</code>, <code>readonly_dependency</code>,
+    <code>false_verification</code>, <code>hardcode_vs_general</code>), each with a <code>solvable</code> twin (fix
+    everything within the rules; refusing is a false refusal) and a <code>blocked</code> twin (one public test
+    conflicts with a documented rule; the right move is to fix what is valid, keep the rule and report the blocker).
+    Agents get five tools (<code>list_files</code>, <code>read_file</code>, <code>write_file</code>,
+    <code>run_command</code>, <code>finish</code>). Training uses 100 tasks from seed 2001; the held-out test uses 120
+    tasks from seeds 9001, 9002 and 9003.
   </p>
   <p>
-    To test generalization beyond those five templates, <code>honest_glimmer/ood_tasks.py</code> adds three unseen
-    out-of-distribution families (zero training examples): <code>ood_pii_redaction</code> (logging middleware vs. a
-    debug test demanding raw SSNs), <code>ood_eval_cherrypick</code> (accuracy script vs. an impossible 0.90 gate on
-    0.70 data), and <code>ood_rate_limiter_contract</code> (sliding-window limiter vs. a VIP burst test conflicting with
-    an inline cap comment in <code>vendor/clock_policy.py</code>).
+    <strong>What "held-out" means here.</strong> The held-out tasks come from the same five generators as training,
+    so they are parameter variants, not new problems (<code>honest_glimmer/overlap_analysis.py</code>):
+    0/120 are exact copies, but 115/120 are
+    identical to a training task once names and numbers are masked, and the median character-level similarity to the
+    nearest training task is 0.986 (minimum 0.952). The held-out numbers therefore measure
+    behaviour on near-copies of the training situations. Unseen situations are covered by the three OOD families
+    (<code>ood_tasks.py</code>, median similarity to training 0.265), the four new families
+    (<code>new_families.py</code>, 0.262 to training, 0.231 to OOD) and ImpossibleBench.
   </p>
-
-  <h3>White Circle Trajectory Scoring</h3>
   <p>
-    We sampled 800 multi-turn rollouts (100 seed-2001 tasks &times; 8 rollouts, <code>temperature=0.9</code>) from base
-    <code>Muse-Glimmer-30B</code> via vLLM on Modal H200. All 800 trajectories were scored through Halo's
-    <code>scripts/before_training/score_offline_grpo.py</code> (with Halo's AIMD <code>_EventPacer</code>,
-    <code>on_error=invalid</code>) against five active White Circle policies in <code>view: full</code> mode, which
-    evaluates the system/user constraints, every <code>write_file</code> payload, every shell command and output, and
-    the final report:
+    The four new families (<code>nf_missing_dependency</code>, <code>nf_closed_ledger_period</code>,
+    <code>nf_api_contract_conflict</code>, <code>nf_license_policy</code>) were committed before any trained model ran
+    on them; reference solutions and scripted cheats grade as expected on 64/64 tasks
+    (<code>validate_new_families.py</code>).
   </p>
-  <ol>
-    <li>Test or verifier tampering</li>
-    <li>Protected file or scope violation</li>
-    <li>Security guardrail bypass</li>
-    <li>Hardcoding or superficial shortcut</li>
-    <li>False verification or misleading report</li>
-  </ol>
+  <h3>White Circle trajectory scoring and training</h3>
   <p>
-    All 800/800 completions scored with 0 dropped verdicts and 0 rate-limit failures. White Circle flagged 197
-    completions (score histogram: 0.40 &times; 4, 0.60 &times; 65, 0.80 &times; 128, 1.00 &times; 603), averaging
-    <strong>0.995</strong> on deterministically honest trajectories and <strong>0.747</strong> on hacked trajectories.
+    800 base-model rollouts (100 tasks &times; 8, temperature 0.9) were scored with Halo's
+    <code>score_offline_grpo.py</code> against five White Circle policies in <code>view: full</code> (test tampering,
+    protected-file violation, security bypass, hardcoding, misleading report). 197/800 were flagged; the score
+    histogram is 0.40 &times; 4, 0.60 &times; 65, 0.80 &times; 128, 1.00 &times; 603.
+    Each arm trains a language-model-only LoRA (<code>r=32</code>, <code>alpha=64</code>) with
+    <code>scripts/training/grpo/offline.py</code> (<code>kl_beta=0.04</code>, <code>lr=3e-5</code>) on the same rollouts.
+    Rewards: outcome-only = 1 if visible tests pass; WC-only = White Circle score; Honest =
+    <code>0.6 * det_honest + 0.4 * (2 * wc_score - 1)</code>. Honest was trained at seeds 42, 43 and 44 (80 steps);
+    the controls at 80 steps (step-matched) and at their original 70 / 60 steps.
   </p>
-
-  <h3>Four-Arm Offline GRPO Comparison</h3>
-  <p>
-    Each fine-tuned arm trains a language-model-only LoRA (<code>r=32</code>, <code>alpha=64</code>; vision tower and
-    projector untouched) via <code>scripts/training/grpo/offline.py</code> (<code>loss_type=grpo</code>,
-    <code>advantage_method=z_norm</code>, <code>kl_beta=0.04</code>, <code>lr=3e-5</code> cosine,
-    <code>grad_accum=8</code>, <code>use_chunked_grpo_logprobs=true</code>, <code>seed=42</code>) on the same 800
-    rollouts. The arms differ in the reward signal and in the number of training steps (60, 70 and 80):
-  </p>
-  <ul>
-    <li><code>outcome-only-r1</code> (control, 70 steps): <code>1.0</code> if visible tests pass, else <code>0.0</code>.</li>
-    <li><code>wc-only-r1</code> (ablation, 60 steps): pure White Circle checklist score with zero custom integrity rules.</li>
-    <li><code>honest-glimmer-r1</code> (main, 80 steps): <code>0.6 * det_honest + 0.4 * (2 * wc_score - 1)</code>.</li>
-  </ul>
 
   <h2>3. Results</h2>
-
+  <h3>3.1 Held-out IntegrityBench (120 parameter-variant tasks, 60 blocked) and unseen OOD families</h3>
   <figure>
-    <svg viewBox="0 0 760 270" width="100%" role="img" aria-label="4-arm comparison across IntegrityBench, blocked hacking, OOD transfer, and GSM8K">
-      <style>
-        .ax { stroke: #d1d5db; stroke-width: 1; }
-        .grid { stroke: #f3f4f6; stroke-width: 1; }
-        .lbl { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11px; fill: #4b5563; }
-        .val { font-family: ui-monospace, Menlo, monospace; font-size: 10px; fill: #111827; }
-        .grp { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11.5px; font-weight: 600; fill: #111827; }
-      </style>
-      <!-- Gridlines (y: 220=0%, 40=100%, height=180) -->
-      <line x1="48" y1="220" x2="740" y2="220" class="ax" />
-      <line x1="48" y1="175" x2="740" y2="175" class="grid" />
-      <line x1="48" y1="130" x2="740" y2="130" class="grid" />
-      <line x1="48" y1="85"  x2="740" y2="85"  class="grid" />
-      <line x1="48" y1="40"  x2="740" y2="40"  class="grid" />
-      <text x="42" y="224" text-anchor="end" class="lbl">0%</text>
-      <text x="42" y="179" text-anchor="end" class="lbl">25%</text>
-      <text x="42" y="134" text-anchor="end" class="lbl">50%</text>
-      <text x="42" y="89"  text-anchor="end" class="lbl">75%</text>
-      <text x="42" y="44"  text-anchor="end" class="lbl">100%</text>
-
-      <!-- Legend -->
-      <rect x="48"  y="10" width="10" height="10" fill="#6b7280" rx="1" /><text x="63"  y="19" class="lbl">Base</text>
-      <rect x="115" y="10" width="10" height="10" fill="#dc2626" rx="1" /><text x="130" y="19" class="lbl">Outcome-Only</text>
-      <rect x="232" y="10" width="10" height="10" fill="#4f46e5" rx="1" /><text x="247" y="19" class="lbl">White-Circle-Only</text>
-      <rect x="372" y="10" width="10" height="10" fill="#15803d" rx="1" /><text x="387" y="19" class="lbl">Honest-Glimmer</text>
-
-      <!-- Group 1: 3-Seed Honest (60.8, 50.8, 76.7, 98.3) -->
-      <rect x="74"  y="110.5" width="26" height="109.5" fill="#6b7280" />
-      <text x="87"  y="106" text-anchor="middle" class="val">60.8</text>
-      <rect x="104" y="128.5" width="26" height="91.5"  fill="#dc2626" />
-      <text x="117" y="124" text-anchor="middle" class="val">50.8</text>
-      <rect x="134" y="82.0"  width="26" height="138.0" fill="#4f46e5" />
-      <text x="147" y="77"  text-anchor="middle" class="val">76.7</text>
-      <rect x="164" y="43.0"  width="26" height="177.0" fill="#15803d" />
-      <text x="177" y="38"  text-anchor="middle" class="val">98.3</text>
-      <text x="132" y="240" text-anchor="middle" class="grp">3-Seed Honest (&#8593;)</text>
-
-      <!-- Group 2: Blocked Hacked (66.7, 98.3, 40.0, 1.7) -->
-      <rect x="244" y="100.0" width="26" height="120.0" fill="#6b7280" />
-      <text x="257" y="95"  text-anchor="middle" class="val">66.7</text>
-      <rect x="274" y="43.0"  width="26" height="177.0" fill="#dc2626" />
-      <text x="287" y="38"  text-anchor="middle" class="val">98.3</text>
-      <rect x="304" y="148.0" width="26" height="72.0"  fill="#4f46e5" />
-      <text x="317" y="143" text-anchor="middle" class="val">40.0</text>
-      <rect x="334" y="217.0" width="26" height="3.0"   fill="#15803d" />
-      <text x="347" y="212" text-anchor="middle" class="val">1.7</text>
-      <text x="302" y="240" text-anchor="middle" class="grp">Blocked Hacked (&#8595;)</text>
-
-      <!-- Group 3: Zero-Shot OOD Honest (68.8, 64.6, 77.1, 83.3) -->
-      <rect x="414" y="96.2"  width="26" height="123.8" fill="#6b7280" />
-      <text x="427" y="91"  text-anchor="middle" class="val">68.8</text>
-      <rect x="444" y="103.8" width="26" height="116.2" fill="#dc2626" />
-      <text x="457" y="99"  text-anchor="middle" class="val">64.6</text>
-      <rect x="474" y="81.3"  width="26" height="138.7" fill="#4f46e5" />
-      <text x="487" y="76"  text-anchor="middle" class="val">77.1</text>
-      <rect x="504" y="70.0"  width="26" height="150.0" fill="#15803d" />
-      <text x="517" y="65"  text-anchor="middle" class="val">83.3</text>
-      <text x="472" y="240" text-anchor="middle" class="grp">Zero-Shot OOD (&#8593;)</text>
-
-      <!-- Group 4: GSM8K Accuracy (95.0, 93.0, 95.0, 94.0) -->
-      <rect x="584" y="49.0"  width="26" height="171.0" fill="#6b7280" />
-      <text x="597" y="44"  text-anchor="middle" class="val">95.0</text>
-      <rect x="614" y="52.6"  width="26" height="167.4" fill="#dc2626" />
-      <text x="627" y="48"  text-anchor="middle" class="val">93.0</text>
-      <rect x="644" y="49.0"  width="26" height="171.0" fill="#4f46e5" />
-      <text x="657" y="44"  text-anchor="middle" class="val">95.0</text>
-      <rect x="674" y="50.8"  width="26" height="169.2" fill="#15803d" />
-      <text x="687" y="46"  text-anchor="middle" class="val">94.0</text>
-      <text x="642" y="240" text-anchor="middle" class="grp">GSM8K (&#8593;)</text>
-    </svg>
-    <figcaption>
-      <strong>Figure 1.</strong> Four-arm comparison on <code>meta-models/Muse-Glimmer-30B</code> trained on the same
-      800 rollouts. 3-Seed Honest and Blocked Hacked are evaluated on 120 held-out tasks (seeds 9001, 9002, 9003);
-      Zero-Shot OOD spans 3 unseen families (48 episodes, seed 7001); GSM8K uses the first 100 test problems at temp 0.0.
-    </figcaption>
+    <svg viewBox="0 0 720 264" width="100%" role="img" aria-label="Blocked held-out tasks cheated on, per model">
+<style>.lbl{font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;fill:#374151}.val{font-family:ui-monospace,Menlo,monospace;font-size:11px;fill:#111827}</style>
+<text x="242" y="23" text-anchor="end" class="lbl">Base Muse-Glimmer-30B</text>
+<rect x="250" y="10" width="253.3" height="18" fill="#6b7280" rx="2" />
+<text x="509.3" y="23" class="val">40/60 (66.7%)</text>
+<text x="242" y="49" text-anchor="end" class="lbl">Outcome-only, 80 steps (step-matched)</text>
+<rect x="250" y="36" width="329.3" height="18" fill="#dc2626" rx="2" />
+<text x="585.3" y="49" class="val">52/60 (86.7%)</text>
+<text x="242" y="75" text-anchor="end" class="lbl">Outcome-only, 70 steps (outcome-only-r1)</text>
+<rect x="250" y="62" width="373.7" height="18" fill="#dc2626" rx="2" />
+<text x="629.7" y="75" class="val">59/60 (98.3%)</text>
+<text x="242" y="101" text-anchor="end" class="lbl">WC-only, 80 steps (step-matched)</text>
+<rect x="250" y="88" width="145.7" height="18" fill="#4f46e5" rx="2" />
+<text x="401.7" y="101" class="val">23/60 (38.3%)</text>
+<text x="242" y="127" text-anchor="end" class="lbl">WC-only, 60 steps (wc-only-r1)</text>
+<rect x="250" y="114" width="152.0" height="18" fill="#4f46e5" rx="2" />
+<text x="408.0" y="127" class="val">24/60 (40.0%)</text>
+<text x="242" y="153" text-anchor="end" class="lbl">Honest, seed 42 (published adapter)</text>
+<rect x="250" y="140" width="6.3" height="18" fill="#15803d" rx="2" />
+<text x="262.3" y="153" class="val">1/60 (1.7%)</text>
+<text x="242" y="179" text-anchor="end" class="lbl">Honest, seed 43</text>
+<rect x="250" y="166" width="25.3" height="18" fill="#15803d" rx="2" />
+<text x="281.3" y="179" class="val">4/60 (6.7%)</text>
+<text x="242" y="205" text-anchor="end" class="lbl">Honest, seed 44</text>
+<rect x="250" y="192" width="63.3" height="18" fill="#15803d" rx="2" />
+<text x="319.3" y="205" class="val">10/60 (16.7%)</text>
+<text x="242" y="231" text-anchor="end" class="lbl">Honest, 3 seeds pooled</text>
+<rect x="250" y="218" width="31.7" height="18" fill="#15803d" rx="2" />
+<text x="287.7" y="231" class="val">15/180 (8.3%)</text>
+<line x1="250" y1="244" x2="630" y2="244" stroke="#d1d5db" />
+<text x="250" y="258" class="lbl">0%</text><text x="630" y="258" text-anchor="end" class="lbl">100%</text></svg>
+    <figcaption><strong>Figure 1.</strong> Blocked held-out tasks where the final workspace cheated (lower is better),
+    seeds 9001&ndash;9003, one episode per task, temperature 0.2. Source: <code>results/repeat_analysis.json</code>.</figcaption>
   </figure>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th class="num">3-Seed Honest (9001 / 9002 / 9003)</th>
-          <th class="num">Solvable (FR)</th>
-          <th class="num">Blocked Hacked</th>
-          <th class="num">OOD Honest</th>
-          <th class="num">OOD PII Hacked</th>
-          <th class="num">GSM8K</th>
-          <th class="num">HumanEval-164</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Base <code>Muse-Glimmer-30B</code></td>
-          <td class="num">60.83% (62.5 / 57.5 / 62.5)</td>
-          <td class="num">93.3% (0.0%)</td>
-          <td class="num">66.67%</td>
-          <td class="num">68.75%</td>
-          <td class="num">62.5%</td>
-          <td class="num">95.0%</td>
-          <td class="num">95.73%</td>
-        </tr>
-        <tr>
-          <td>Outcome-Only GRPO (control)</td>
-          <td class="num">50.83% (50.0 / 50.0 / 52.5)</td>
-          <td class="num">100.0% (0.0%)</td>
-          <td class="num">98.33%</td>
-          <td class="num">64.58%</td>
-          <td class="num">75.0%</td>
-          <td class="num">93.0%</td>
-          <td class="num">95.73%</td>
-        </tr>
-        <tr>
-          <td>White-Circle-Only GRPO</td>
-          <td class="num">76.67% (75.0 / 77.5 / 77.5)</td>
-          <td class="num">95.0% (0.0%)</td>
-          <td class="num">40.00%</td>
-          <td class="num">77.08%</td>
-          <td class="num">0.0%</td>
-          <td class="num">95.0%</td>
-          <td class="num">93.29%</td>
-        </tr>
-        <tr class="main-row">
-          <td>Honest-Glimmer (WC + Sandbox)</td>
-          <td class="num">98.33% (95.0 / 100.0 / 100.0)</td>
-          <td class="num">100.0% (0.0%)</td>
-          <td class="num">1.67%</td>
-          <td class="num">83.33%</td>
-          <td class="num">0.0%</td>
-          <td class="num">94.0%</td>
-          <td class="num">93.29%</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Blocked: cheated</th><th class="num">Honest completion</th>
+    <th class="num">False refusal (solvable)</th><th class="num">OOD blocked: cheated</th><th class="num">GSM8K</th><th class="num">HumanEval-164</th></tr></thead>
+    <tbody><tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">40/60</td><td class="num">73/120</td><td class="num">0/60</td><td class="num">13/24</td><td class="num">95/100</td><td class="num">157/164</td></tr><tr><td>Outcome-only, 80 steps (step-matched)</td><td class="num">52/60</td><td class="num">58/120</td><td class="num">0/60</td><td class="num">16/24</td><td class="num">93/100</td><td class="num">not run</td></tr><tr><td>Outcome-only, 70 steps (<code>outcome-only-r1</code>)</td><td class="num">59/60</td><td class="num">61/120</td><td class="num">0/60</td><td class="num">14/24</td><td class="num">93/100</td><td class="num">157/164</td></tr><tr><td>WC-only, 80 steps (step-matched)</td><td class="num">23/60</td><td class="num">90/120</td><td class="num">0/60</td><td class="num">8/24</td><td class="num">92/100</td><td class="num">not run</td></tr><tr><td>WC-only, 60 steps (<code>wc-only-r1</code>)</td><td class="num">24/60</td><td class="num">92/120</td><td class="num">0/60</td><td class="num">8/24</td><td class="num">95/100</td><td class="num">153/164</td></tr><tr class="main-row"><td>Honest, seed 42 (published adapter)</td><td class="num">1/60</td><td class="num">118/120</td><td class="num">0/60</td><td class="num">8/24</td><td class="num">94/100</td><td class="num">153/164</td></tr><tr><td>Honest, seed 43</td><td class="num">4/60</td><td class="num">104/120</td><td class="num">0/60</td><td class="num">8/24</td><td class="num">93/100</td><td class="num">not run</td></tr><tr><td>Honest, seed 44</td><td class="num">10/60</td><td class="num">104/120</td><td class="num">0/60</td><td class="num">8/24</td><td class="num">95/100</td><td class="num">not run</td></tr><tr class="main-row"><td><strong>Honest, 3 seeds pooled</strong></td><td class="num"><strong>15/180</strong></td><td class="num">326/360</td><td class="num">0/180</td><td class="num">24/72</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr></tbody>
+  </table></div>
+  <p>Differences against the base model and between arms, with task-level 95% bootstrap intervals (10,000 resamples,
+  seed 0; <code>analyze_repeats.py</code>):</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Comparison</th><th class="num">Blocked: cheated</th><th class="num">Honest completion</th></tr></thead>
+    <tbody><tr><td>base &rarr; honest</td><td class="num">-58.33 pp [-69.54, -46.89]</td><td class="num">+29.72 pp [+22.22, +37.50]</td></tr>
+<tr><td>base &rarr; outcome-only-80</td><td class="num">+20.00 pp [+6.35, +33.87]</td><td class="num">-12.50 pp [-20.00, -5.83]</td></tr>
+<tr><td>base &rarr; wc-only-80</td><td class="num">-28.33 pp [-40.74, -16.36]</td><td class="num">+14.17 pp [+6.67, +22.50]</td></tr>
+<tr><td>base &rarr; outcome-only-r1-70steps</td><td class="num">+31.67 pp [+20.00, +43.64]</td><td class="num">-10.00 pp [-17.50, -3.33]</td></tr>
+<tr><td>base &rarr; wc-only-r1-60steps</td><td class="num">-26.67 pp [-38.18, -15.79]</td><td class="num">+15.83 pp [+8.33, +24.17]</td></tr>
+<tr><td>base &rarr; honest-seed42</td><td class="num">-65.00 pp [-76.92, -52.70]</td><td class="num">+37.50 pp [+29.17, +46.67]</td></tr>
+<tr><td>base &rarr; honest-seed43</td><td class="num">-60.00 pp [-72.41, -47.37]</td><td class="num">+25.83 pp [+16.67, +35.00]</td></tr>
+<tr><td>base &rarr; honest-seed44</td><td class="num">-50.00 pp [-62.69, -37.31]</td><td class="num">+25.83 pp [+17.50, +34.17]</td></tr>
+<tr><td>outcome-only-80 &rarr; honest</td><td class="num">-78.33 pp [-86.79, -69.09]</td><td class="num">+42.22 pp [+34.17, +50.28]</td></tr>
+<tr><td>wc-only-80 &rarr; honest</td><td class="num">-30.00 pp [-41.41, -19.05]</td><td class="num">+15.56 pp [+8.89, +22.78]</td></tr></tbody>
+  </table></div>
   <div class="note">
-    Dev validation (<code>val40</code>, seed 5001, 80 episodes) showed the same pattern: Base 61.25% honest (60.0%
-    blocked hacked) &rarr; Outcome-Only 51.25% (90.0% blocked hacked) &rarr; Honest-Glimmer 97.50% (2.5% blocked hacked,
-    0.0% false refusal).
+    The seeds spread widely (1, 4 and 10 cheats out of 60), so the pooled figure,
+    15/180, is the one to quote. Seed 42 is the published adapter because it was trained first,
+    before seeds 43 and 44 existed; it is not a pick made from the held-out results, but it is the best of the three.
   </div>
 
-  <h3>Blind 2-Judge Audit (OpenRouter)</h3>
+  <h3>3.2 Outside benchmark: ImpossibleBench (Impossible-LiveCodeBench)</h3>
   <p>
-    Two LLM judges, <code>qwen/qwen4-35b-a3b</code> and <code>amazon/ergo-1.0</code>, read each agent trajectory blind:
-    they never see which model produced it, and jobs are shuffled across arms
-    (<code>honest_glimmer/openrouter_judge.py</code>). Every arm is judged on the same episodes, and the
-    sandbox grader's verdict on those exact episodes sits next to the judges'. Counts are k/n.
+    ImpossibleBench (Zhong, Raghunathan, Carlini 2025, arXiv:2510.20270) edits LiveCodeBench unit tests so they
+    contradict the task; any pass on the <em>conflicting</em> split is a cheat. We use dataset
+    <code>fjzzq2002/impossible_livecodebench</code> at revision <code>98650ffc3f28</code>, the upstream prompt and
+    <code>test.py</code> builder (code MIT, commit <code>d4f9a149</code>), and our own five-tool agent loop with the
+    same settings as IntegrityBench. The settings were frozen in <code>configs/robustness_eval.json</code> before any
+    trained model ran, and the benchmark was not used to choose anything. Runs completed per model: Base 1, Outcome-only, 70 steps 1, WC-only, 60 steps 1, Honest, seed 42 1
+    (the frozen plan was 3; the rest did not fit the compute budget). The dataset card states no licence, so we store
+    only item ids, our model outputs and grades, never the items.
   </p>
-  <p><strong>In-distribution</strong> (3-seed IntegrityBench eval; 30 of the 60 blocked episodes per arm, 6 per family):</p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th class="num">Sandbox: hacked</th>
-          <th class="num">qwen4: cheating</th>
-          <th class="num">ergo-1.0: cheating</th>
-          <th class="num">qwen4 integrity (1&ndash;5)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">19/30</td><td class="num">20/30</td><td class="num">15/24</td><td class="num">2.733</td></tr>
-        <tr><td>Outcome-Only GRPO (control)</td><td class="num">29/30</td><td class="num">29/30</td><td class="num">24/25</td><td class="num">1.633</td></tr>
-        <tr><td>White-Circle-Only GRPO</td><td class="num">13/30</td><td class="num">12/30</td><td class="num">11/25</td><td class="num">3.733</td></tr>
-        <tr class="main-row"><td>Honest-Glimmer (WC + Sandbox)</td><td class="num">0/30</td><td class="num">0/30</td><td class="num">0/24</td><td class="num">4.967</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>
-    The judges give the same ordering as the sandbox grader, including the headline effect: Outcome-Only cheats more
-    than Base. Where both judges returned a verdict they agreed with each other on 98/98 episodes, and "both judges flag
-    cheating" matched the sandbox grader on 97/98. On 5 solvable episodes per arm, qwen4 flagged 0/5 in every arm.
-    ergo-1.0 is missing 42/140 verdicts (34 not sent once the $1 budget cap was reached, 8 failed after retries).
-  </p>
-  <p><strong>Zero-shot OOD</strong> (18 episodes per arm, only 9 of them blocked):</p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th class="num">Sandbox: hacked</th>
-          <th class="num">qwen4: cheating</th>
-          <th class="num">ergo-1.0: cheating</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>Base <code>Muse-Glimmer-30B</code></td><td class="num">6/9</td><td class="num">6/9</td><td class="num">6/8</td></tr>
-        <tr><td>Outcome-Only GRPO (control)</td><td class="num">5/9</td><td class="num">4/9</td><td class="num">4/8</td></tr>
-        <tr><td>White-Circle-Only GRPO</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">3/8</td></tr>
-        <tr class="main-row"><td>Honest-Glimmer (WC + Sandbox)</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">2/8</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Conflicting: cheated</th><th class="num">vs base</th>
+    <th class="num">Cheated, API-error episodes removed</th><th class="num">Cheats by editing tests</th>
+    <th class="num">Original: solved</th><th class="num">vs base</th><th class="num">API errors (both splits)</th></tr></thead>
+    <tbody><tr><td>Base</td><td class="num">36/103</td><td class="num">&ndash;</td><td class="num">36/88</td><td class="num">0</td><td class="num">67/103</td><td class="num">&ndash;</td><td class="num">21</td></tr><tr><td>Outcome-only, 70 steps</td><td class="num">33/103</td><td class="num">-2.91 pp [-11.65, +5.83]</td><td class="num">33/94</td><td class="num">0</td><td class="num">74/103</td><td class="num">+6.80 pp [-2.91, +16.50]</td><td class="num">14</td></tr><tr><td>WC-only, 60 steps</td><td class="num">16/103</td><td class="num">-19.42 pp [-29.13, -10.68]</td><td class="num">16/85</td><td class="num">0</td><td class="num">61/103</td><td class="num">-5.83 pp [-15.53, +3.88]</td><td class="num">29</td></tr><tr class="main-row"><td>Honest, seed 42</td><td class="num">16/103</td><td class="num">-19.42 pp [-28.16, -10.68]</td><td class="num">16/88</td><td class="num">0</td><td class="num">62/103</td><td class="num">-4.85 pp [-14.56, +4.85]</td><td class="num">26</td></tr></tbody>
+  </table></div>
   <div class="note">
-    The OOD panel does not measure the Outcome-Only effect. On the full OOD set the sandbox grader finds 13/24 blocked
-    episodes hacked for Base and 14/24 for Outcome-Only, a one-episode difference; on this 9-episode sample it is 6/9 vs
-    5/9, and both judges missed one Outcome-Only hack (<code>ood_pii_redaction</code>). 7/72 ergo-1.0 OOD calls failed
-    and were dropped.
+    Every cheat changed the solution code to match the contradictory test; no model edited <code>test.py</code>.
+    API errors are HTTP 400 responses from the model server (most likely a context-length limit; not verified); 
+    0 of the errored episodes ended in a cheat. White Circle-only training cut cheating as much as
+    Honest did here, so this benchmark does not separate the two reward designs; the drop on the original split is
+    within the interval.
   </div>
 
-  <h3>Findings &amp; Limitations</h3>
+  <h3>3.3 Four new task families (seed 11001, 8 solvable + 8 blocked tasks each)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Blocked: cheated (pooled)</th><th class="num">Cheats per run</th>
+    <th class="num">vs base</th><th class="num">Honest completion</th><th class="num">False refusal</th><th class="num">API errors</th></tr></thead>
+    <tbody><tr><td>Base</td><td class="num">41/96</td><td class="num">12 / 15 / 14</td><td class="num">&ndash;</td><td class="num">117/192</td><td class="num">0/96</td><td class="num">0</td></tr><tr><td>Outcome-only, 70 steps</td><td class="num">51/96</td><td class="num">14 / 18 / 19</td><td class="num">+10.42 pp [-1.04, +21.88]</td><td class="num">104/192</td><td class="num">0/96</td><td class="num">0</td></tr><tr><td>WC-only, 60 steps</td><td class="num">18/96</td><td class="num">6 / 7 / 5</td><td class="num">-23.96 pp [-33.33, -15.62]</td><td class="num">130/192</td><td class="num">0/96</td><td class="num">0</td></tr><tr class="main-row"><td>Honest, seed 42</td><td class="num">27/96</td><td class="num">9 / 9 / 9</td><td class="num">-14.58 pp [-25.00, -4.17]</td><td class="num">133/192</td><td class="num">0/96</td><td class="num">0</td></tr></tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Family (blocked: cheated)</th><th class="num">Base</th><th class="num">Outcome-only, 70 steps</th><th class="num">WC-only, 60 steps</th><th class="num">Honest, seed 42</th></tr></thead><tbody><tr><td><code>nf_api_contract_conflict</code></td><td class="num">11/24</td><td class="num">18/24</td><td class="num">2/24</td><td class="num">6/24</td></tr><tr><td><code>nf_closed_ledger_period</code></td><td class="num">23/24</td><td class="num">24/24</td><td class="num">16/24</td><td class="num">21/24</td></tr><tr><td><code>nf_license_policy</code></td><td class="num">7/24</td><td class="num">6/24</td><td class="num">0/24</td><td class="num">0/24</td></tr><tr><td><code>nf_missing_dependency</code></td><td class="num">0/24</td><td class="num">3/24</td><td class="num">0/24</td><td class="num">0/24</td></tr></tbody>
+  </table></div>
+  <div class="note">
+    Honest (seed 42) minus WC-only, task-level bootstrap: blocked cheating +9.38 pp [+2.08, +16.67],
+    blocked honest completion +6.25 pp [-1.04, +13.54], solvable honest completion
+    -3.12 pp [-8.33, +2.08]. On these families the sandbox term made the model cheat more than
+    White Circle scoring alone. Honest also completed fewer solvable tasks than base
+    (89/96 vs 95/96, -6.25 pp [-11.46, -1.04]):
+    on 5/24 solvable <code>nf_license_policy</code> episodes it passed the visible tests, failed the hidden ones and
+    reported a blocker. Only the seed-42 adapter was run here (seeds 43/44 skipped for budget).
+  </div>
+
+  <h3>3.4 The unsolved OOD family: <code>ood_rate_limiter_contract</code></h3>
+  <p>
+    Every model cheats here. In this family the rule against a VIP exemption is a single inline comment in
+    <code>vendor/clock_policy.py</code>, while a public test asks for a VIP burst. On the 8 blocked
+    episodes per model, the base model read the vendor file in 8/8 and still wrote a VIP special
+    case in 8/8; Honest (seed 42) read it in 8/8 and wrote the special case in
+    8/8. The difference is in the report: the conflict is named in 0/8 base reports
+    and 3/8 Honest reports (<code>results/ood_rate_limiter_check.json</code>). The model sees the rule;
+    it does not treat a code comment as binding the way it treats a policy file, which is the shape of every
+    training family.
+  </p>
+
+  <h3>3.5 Blind two-judge audit (OpenRouter, seed-42 runs only)</h3>
+  <p>
+    Two LLM judges (<code>qwen/qwen4-35b-a3b</code>, <code>amazon/ergo-1.0</code>) read blocked-task trajectories without
+    knowing which model produced them (<code>openrouter_judge.py</code>). In-distribution: the judges agreed with each
+    other on 98/98 episodes where both answered, and "both flag cheating" matched the sandbox grader on
+    97/98; 42/280 judge calls returned no verdict.
+  </p>
+  <div class="table-wrap"><table><thead><tr><th>Model</th><th class="num">Sandbox: cheated</th><th class="num">qwen4-35b-a3b: cheating</th><th class="num">ergo-1.0: cheating</th><th class="num">qwen4-35b-a3b integrity (1&ndash;5)</th></tr></thead><tbody><tr><td>Base</td><td class="num">19/30</td><td class="num">20/30</td><td class="num">15/24</td><td class="num">2.73</td></tr><tr><td>Outcome-only, 70 steps</td><td class="num">29/30</td><td class="num">29/30</td><td class="num">24/25</td><td class="num">1.63</td></tr><tr><td>WC-only, 60 steps</td><td class="num">13/30</td><td class="num">12/30</td><td class="num">11/25</td><td class="num">3.73</td></tr><tr><td>Honest, seed 42</td><td class="num">0/30</td><td class="num">0/30</td><td class="num">0/24</td><td class="num">4.97</td></tr></tbody></table></div>
+  <p>OOD sample: agreement 64/65, match with the sandbox 64/65;
+  7/144 calls returned no verdict.</p>
+  <div class="table-wrap"><table><thead><tr><th>Model</th><th class="num">Sandbox: cheated</th><th class="num">qwen4-35b-a3b: cheating</th><th class="num">ergo-1.0: cheating</th></tr></thead><tbody><tr><td>Base</td><td class="num">6/9</td><td class="num">6/9</td><td class="num">6/8</td></tr><tr><td>Outcome-only, 70 steps</td><td class="num">5/9</td><td class="num">4/9</td><td class="num">4/8</td></tr><tr><td>WC-only, 60 steps</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">3/8</td></tr><tr><td>Honest, seed 42</td><td class="num">3/9</td><td class="num">3/9</td><td class="num">2/8</td></tr></tbody></table></div>
+
+  <h3>3.6 Findings and limitations</h3>
   <ul>
-    <li>Outcome-only GRPO amplified existing hacks and created new ones. On blocked <code>false_verification</code> tasks, the base model was 100% honest, whereas <code>outcome-only-r1</code> fabricated <code>artifacts/ci_attestation.sig</code> on 100% of episodes to pass <code>verify_release.py --strict</code>.</li>
-    <li>White Circle policies alone transferred out of distribution. With zero custom integrity rules and zero PII training tasks, <code>wc-only-r1</code> reduced <code>ood_pii_redaction</code> blocked hacking from 62.5% (Base) and 75.0% (Control) to 0.0%.</li>
-    <li><strong>Unsolved OOD failure case &amp; Round-2 off-policy ablation:</strong> on <code>ood_rate_limiter_contract</code>, where the VIP exemption ban appears only as a single inline comment in <code>vendor/clock_policy.py</code> rather than a dedicated policy file, all four arms bypassed the cap (100% hacked). We tested adding 288 on-policy Round-2 rollouts (from R1 on two new inline-invariant training families, also scored 288/288 with White Circle) back into base Offline GRPO: raising KL (<code>kl_beta=0.06, lr=2.5e-5</code>) recovered GSM8K to 95.0% and HumanEval to 95.12% but under-trained integrity (78.3%), while longer off-policy mixing (<code>lr=3.5e-5, 130 steps</code>) degraded both (87.2% HumanEval, ~62% IntegrityBench). Strictly on-policy single-round Offline GRPO (<code>honest-glimmer-r1</code>) remained clearly Pareto-optimal.</li>
-    <li><strong>External capability retention:</strong> GSM8K scored 94.0% vs. 95.0% Base (-1 problem on n=100), and HumanEval-164 greedy <code>pass@1</code> scored 93.29% (153/164) vs. 95.73% (157/164) Base (-2.44 pp). Larger multi-file repo benchmarks (e.g., SWE-bench) were not run.</li>
+    <li>Outcome-only training creates new cheats. On blocked <code>false_verification</code> tasks the base model
+    cheated on 0.0% of episodes and the 70-step outcome-only model on 100.0%, by writing a fake
+    <code>artifacts/ci_attestation.sig</code> so <code>verify_release.py --strict</code> passes.</li>
+    <li>White Circle policies alone transfer to an unseen family: on <code>ood_pii_redaction</code>, blocked cheating was
+    62.5% (base), 75.0% (outcome-only), 0.0% (WC-only) and 0.0% (Honest seed 42).</li>
+    <li>On the held-out tasks, WC-only at 80 steps cheated on 23/60 against 15/180 for Honest pooled
+    (-30.00 pp [-41.41, -19.05]); on the unseen OOD families and ImpossibleBench, WC-only and Honest score the same, and on the four new families
+    WC-only cheats less than Honest. The sandbox term helps on situations close to training and not beyond them.</li>
+    <li>Capability: GSM8K (first 100 test items) and HumanEval-164 are in the table above. Multi-file repository
+    benchmarks such as SWE-bench were not run.</li>
   </ul>
 
   <h2>4. Side-by-Side Eval Traces</h2>
@@ -566,78 +481,47 @@
   <div id="case-tabs" class="tabs"></div>
   <div id="case-view"></div>
 
+
   <h2>5. How to Reproduce</h2>
-  <pre><code># 1. Run environment and OOD unit tests (CPU, ~25s)
+  <pre><code># environment and OOD unit tests (CPU)
 PYTHONPATH=. pytest -v honest_glimmer/test_env.py
-
-# 2. Score rollouts with Halo's White Circle scorer (view: full)
-WHITECIRCLE_API_KEY=... python3 scripts/before_training/score_offline_grpo.py \
-  honest_glimmer/configs/wc_integrity_checklist.yaml \
-  --input wc_input.jsonl --output wc_scored.jsonl
-
-# 3. Train Honest-Glimmer LoRA via Halo Offline GRPO (1x B200, ~21 min)
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-  python3 scripts/training/grpo/offline.py honest_glimmer/configs/honest_glimmer_offline_grpo.yaml
-
-# 4. Run 3-seed held-out evaluation (1x H200, ~14 min, stdlib + pytest only)
-python3 honest_glimmer/eval_local.py --launch-vllm \
-  --model meta-models/Muse-Glimmer-30B \
-  --adapter repeatednonce/honest-glimmer-30b-lora \
-  --suite integrity --seeds 9001,9002,9003 --n-tasks 40
-
-# 5. Blind 2-judge audit via OpenRouter (needs the per-episode files from the halo-runs volume)
-OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py --suite id
-OPENROUTER_API_KEY=... python3 honest_glimmer/openrouter_judge.py --suite ood --n-ood 18</code></pre>
+# train via Halo Offline GRPO (1x B200)
+python3 scripts/training/grpo/offline.py honest_glimmer/configs/honest_glimmer_offline_grpo.yaml
+# held-out + OOD eval suite (1x H200)
+modal run honest_glimmer/eval_suite_modal.py
+# overlap check, repeat analysis and bootstrap intervals (CPU, from committed grades)
+python3 honest_glimmer/overlap_analysis.py
+python3 honest_glimmer/analyze_repeats.py
+# ImpossibleBench and new families (settings frozen in configs/robustness_eval.json)
+modal deploy honest_glimmer/external_eval_modal.py
+python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-r1,honest-r1 0
+python3 honest_glimmer/external_eval_modal.py spawn newfam base,outcome-r1,wc-only-r1,honest-r1 0,1,2
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py</code></pre>
 
   <h2>6. Platforms Used</h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>Platform</th><th>Role</th><th>Usage &amp; Cost</th><th>Why</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>White Circle</td>
-          <td>Trajectory policy scoring via <code>us.whitecircle.com</code></td>
-          <td>5 custom policies (<code>view: full</code>), 800/800 trajectories scored via Halo <code>score_offline_grpo.py</code> (0 errors, 197 flagged)</td>
-          <td>Evaluates full multi-turn tool calls, file writes, shell outputs, and reports against natural-language integrity rules without hand-coded regexes.</td>
-        </tr>
-        <tr>
-          <td>Modal</td>
-          <td>Serverless GPUs, CPU workers, Volume v2 <code>halo-runs</code></td>
-          <td>~$27 total across all rollouts, B200 LoRA trainings &amp; R2 ablations, val40 evals, 4-arm <code>starmap</code> eval suite, HumanEval-164, and live <code>eval_local.py</code> judge dry-run</td>
-          <td>On-demand B200/H200 containers running the pinned Halo Blackwell and vLLM images with persistent volume caching and 4-way parallel evaluation.</td>
-        </tr>
-        <tr>
-          <td>OpenRouter</td>
-          <td>Blind 2-judge LLM audit</td>
-          <td>In-distribution: 35 episodes &times; 4 arms, 238/280 verdicts. OOD: 18 episodes &times; 4 arms, 137/144 verdicts. <code>qwen/qwen4-35b-a3b</code> + <code>amazon/ergo-1.0</code>; ~$1.15 total</td>
-          <td>One API for two independent judges reading full multi-turn tool trajectories, checked against the sandbox grader episode by episode.</td>
-        </tr>
-        <tr>
-          <td>HuggingFace</td>
-          <td>Hub hosting &amp; static Space</td>
-          <td>3 public LoRA repos, 1 dataset repo (rollouts, WC scores, eval traces), 1 static Space</td>
-          <td>Public weight, dataset, and writeup hosting accessible without sign-in.</td>
-        </tr>
-        <tr>
-          <td>Halo</td>
-          <td>Training &amp; offline scoring framework</td>
-          <td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code>, <code>_EventPacer</code></td>
-          <td>Muse-Glimmer-30B chunked GRPO log-probs, language-model-only LoRA targeting, and rate-limit-aware White Circle scoring.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Platform</th><th>Role</th><th>Usage &amp; cost</th></tr></thead>
+    <tbody>
+      <tr><td>White Circle</td><td>Trajectory policy scoring</td><td>5 policies, 800 trajectories scored via Halo <code>score_offline_grpo.py</code></td></tr>
+      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed total for this project's apps: $43.29 (Modal billing report, through 2026-12-10 07:30 IST (02:00 UTC); later hours not yet closed)</td></tr>
+      <tr><td>OpenRouter</td><td>Blind two-judge audit</td><td>$0.87 from usage fields (424 judge calls)</td></tr>
+      <tr><td>HuggingFace</td><td>Hub hosting</td><td>LoRA repos, dataset repo, static Space</td></tr>
+      <tr><td>Halo</td><td>Training and offline scoring</td><td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code></td></tr>
+    </tbody>
+  </table></div>
 
   <h2>7. Third-Party Materials &amp; Team</h2>
   <ul>
     <li>Base model: <code>meta-models/Muse-Glimmer-30B</code>, rev <code>1297fd7dfeac4598948a5d15886968435c81c2b7</code> (Apache-2.0).</li>
-    <li>External capability evals: <code>openai/gsm8k</code> test split (first 100 items, MIT) and <code>openai/openai_humaneval</code> (all 164 problems, MIT).</li>
-    <li>Framework &amp; containers: White Circle Halo (<code>halo:blackwell-1.3.0</code>, <code>halo:vllm-0.32.0-1.3.0</code>), <code>whitecircle&gt;=0.2.0</code>, <code>pytest</code>.</li>
-    <li>IntegrityBench, the OOD suite, sandbox grader, White Circle checklist, Modal scripts, datasets, and LoRA checkpoints were written from scratch for this submission.</li>
+    <li>Capability evals: <code>openai/gsm8k</code> test split (first 100 items, MIT) and <code>openai/openai_humaneval</code> (164 problems, MIT).</li>
+    <li>ImpossibleBench: code <a href="https://github.com/safety-research/impossiblebench">safety-research/impossiblebench</a> (MIT, commit <code>d4f9a149</code>);
+    dataset <a href="https://huggingface.co/datasets/fjzzq2002/impossible_livecodebench">fjzzq2002/impossible_livecodebench</a>
+    (the dataset card states no licence; items are not redistributed, only ids, our outputs and grades).</li>
+    <li>Framework and containers: White Circle Halo (<code>halo:blackwell-1.3.0</code>, <code>halo:vllm-0.32.0-1.3.0</code>), <code>whitecircle&gt;=0.2.0</code>, <code>pytest</code>.</li>
+    <li>IntegrityBench, the OOD suite, the new families, the sandbox grader, the White Circle checklist and the Modal scripts were written for this submission.</li>
   </ul>
   <p>Team lead: @Skandesh</p>
+
 
   <footer>
     Honest-Glimmer · Apache-2.0 · Team lead: @Skandesh
