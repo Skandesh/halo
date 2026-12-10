@@ -74,7 +74,8 @@ def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -
 
         specs = generate_new_family_dataset(n_per_family_mode=cfg["tasks_per_family_and_twin"], seed=cfg["seed"])
         specs = specs[:smoke] if smoke else specs
-        jobs = [(s, "integrity", r) for s in specs for r in (runs if runs is not None else range(cfg["runs"]))]
+        # run-major order, so a run stopped early leaves whole runs done before the partial one
+        jobs = [(s, "integrity", r) for r in (runs if runs is not None else range(cfg["runs"])) for s in specs]
     else:
         raise ValueError(suite)
     return jobs
