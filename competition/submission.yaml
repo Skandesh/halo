@@ -164,6 +164,7 @@ artifacts:
 agents:
   - {name: "Antigravity (T3 Code)", model: "gemini"}
   - {name: "Claude Code", model: "Claude Opus 5.5"}
+  - {name: "Claude Code", model: "Claude Fable 5.2"}
 notes: >-
   Second entry of the Honest-Glimmer team: the method of the ft-meta entry on another model. The benchmark code is
   shared (honest_glimmer/tasks.py, sandbox.py, ood_tasks.py, unchanged); honest_nemotron/ holds the Nemotron runners.
