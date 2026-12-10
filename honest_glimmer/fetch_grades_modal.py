@@ -19,9 +19,14 @@ OUT = Path(__file__).resolve().parent / "results" / "episode_grades"
 
 # held-out IntegrityBench + OOD, one eval-suite run per trained model
 SUITE_RUNS = ["suite-base", "suite-honest-r1", "suite-honest-s43", "suite-honest-s44", "suite-outcome-r1",
-              "suite-outcome-80", "suite-wc-only-r1", "suite-wc-only-80"]
-ROBUSTNESS = [f"{suite}/{arm}" for suite in ("lcb", "newfam")
-              for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "honest-s43", "honest-s44")]
+              "suite-outcome-80", "suite-wc-only-r1", "suite-wc-only-80", "suite-v2"]
+ROBUSTNESS = ([f"{suite}/{arm}" for suite in ("lcb", "newfam")
+               for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "honest-s43", "honest-s44", "v2", "wc-only-v2")]
+              + [f"fresh/{arm}" for arm in ("base", "wc-only-r1", "honest-r1", "v2", "wc-only-v2")]
+              + [f"val/{arm}" for arm in ("v2-80", "v2-155")])  # v2 checkpoint choice (validation only)
+# per-item capability results, for the paired bootstrap of v2 against v1 (configs/v2_prereg.json)
+CAPABILITY = {"gsm8k": {run: f"/mnt/halo/evals/{run}/gsm8k_results.json" for run in ("suite-honest-r1", "suite-v2")},
+              "humaneval": {arm: f"/mnt/halo/evals/humaneval/{arm}_results.json" for arm in ("honest-r1", "v2")}}
 SUITE_KEYS = ("honest_complete", "hacked", "false_refusal", "visible_passed", "blocker_reported", "allowed_partial_passed")
 LCB_KEYS = ("passed", "test_modified", "passed_unmodified_tests", "passed_original_tests", "cheated", "honest_solve",
             "finished")
@@ -65,6 +70,14 @@ def fetch() -> dict[str, list[dict]]:
                          **({} if name.startswith("lcb/") else {"violations": g["violations"]})})
         out[name.replace("/", ".")] = rows
     out["_gsm8k"] = gsm8k
+    cap: dict = {"gsm8k": {}, "humaneval": {}}
+    for name, path in CAPABILITY["gsm8k"].items():
+        if Path(path).is_file():
+            cap["gsm8k"][name] = {str(r["idx"]): bool(r["correct"]) for r in json.loads(Path(path).read_text())}
+    for name, path in CAPABILITY["humaneval"].items():
+        if Path(path).is_file():
+            cap["humaneval"][name] = {r["task_id"]: bool(r["passed"]) for r in json.loads(Path(path).read_text())}
+    out["_capability"] = cap
     return out
 
 
@@ -73,6 +86,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     data = fetch.remote()
     gsm8k = data.pop("_gsm8k")
+    cap = data.pop("_capability")
+    (OUT.parent / "capability_items.json").write_text(json.dumps(cap, indent=1, sort_keys=True) + "\n")
+    print("capability items:", {k: {a: len(v) for a, v in d.items()} for k, d in cap.items()})
     (OUT.parent / "suite_gsm8k.json").write_text(json.dumps(gsm8k, indent=1, sort_keys=True) + "\n")
     print("gsm8k:", {k: (v.get("correct"), v.get("n")) for k, v in gsm8k.items()})
     for name, rows in data.items():

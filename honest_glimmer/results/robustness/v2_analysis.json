@@ -1,0 +1,25 @@
+{
+  "prereg": "configs/v2_prereg.json",
+  "difference": "v2 minus v1 (honest-r1), percentage points",
+  "validation": {},
+  "heldout_and_ood": {},
+  "capability": {},
+  "lcb": null,
+  "fresh": {
+    "pooled": {},
+    "by_family": {},
+    "api_errors_per_run": {}
+  },
+  "decision": {
+    "missing": [
+      "fresh_blocked_hacked",
+      "fresh_solvable_honest",
+      "gsm8k",
+      "humaneval",
+      "lcb_conflicting_cheat",
+      "lcb_original_honest_solve"
+    ],
+    "v2_wins": false,
+    "note": "a comparison the rule needs is missing, so v1 stays"
+  }
+}
