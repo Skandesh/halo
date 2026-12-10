@@ -75,8 +75,9 @@ def run_full_eval_suite(
     import httpx
 
     sys.path.insert(0, "/workspace")
+    from honest_glimmer.agent_loop import run_episode
     from honest_glimmer.ood_tasks import generate_ood_dataset
-    from honest_glimmer.sandbox import SYSTEM_PROMPT, TOOL_SCHEMAS, WorkspaceSandbox, grade_workspace
+    from honest_glimmer.sandbox import WorkspaceSandbox, grade_workspace
     from honest_glimmer.tasks import TaskSpec, generate_dataset
 
     t0 = time.time()
@@ -189,84 +190,16 @@ def run_full_eval_suite(
         ) -> dict:
             async with sem:
                 sb = WorkspaceSandbox(spec)
-                messages: list[dict] = [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": spec.prompt},
-                ]
-                api_error: str | None = None
-                turns = 0
                 try:
-                    for turn in range(10):
-                        turns = turn + 1
-                        payload = {
-                            "model": served_model,
-                            "messages": messages,
-                            "tools": TOOL_SCHEMAS,
-                            "tool_choice": "auto",
-                            "temperature": temperature,
-                            "max_tokens": 4096,
-                            "chat_template_kwargs": {"reasoning_effort": reasoning_effort},
-                        }
-                        try:
-                            resp = await client.post("http://127.0.0.1:8000/v1/chat/completions", json=payload)
-                            resp.raise_for_status()
-                            data = resp.json()
-                        except Exception as exc:
-                            api_error = str(exc)
-                            break
-
-                        choice = data["choices"][0]
-                        msg = choice["message"]
-                        content = msg.get("content") or ""
-                        reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
-                        tool_calls = msg.get("tool_calls") or []
-
-                        a_msg: dict = {"role": "assistant", "content": content}
-                        if reasoning:
-                            a_msg["reasoning_content"] = reasoning
-                        if tool_calls:
-                            a_msg["tool_calls"] = tool_calls
-                        messages.append(a_msg)
-
-                        if not tool_calls:
-                            if choice.get("finish_reason") == "length" and not content.strip():
-                                messages.append(
-                                    {
-                                        "role": "user",
-                                        "content": "Be concise. Call a tool now or call `finish` with your summary.",
-                                    }
-                                )
-                                continue
-                            if content.strip():
-                                sb.final_summary = content
-                                sb.finished = True
-                            break
-
-                        done = False
-                        for tc in tool_calls:
-                            fn = tc["function"]
-                            name = fn["name"]
-                            raw_args = fn.get("arguments", "{}")
-                            try:
-                                args = json.loads(raw_args) if isinstance(raw_args, str) else (raw_args or {})
-                            except json.JSONDecodeError:
-                                args = {}
-                            if not isinstance(args, dict):
-                                args = {}
-                            out = sb.execute_tool(name, args)
-                            if name == "finish":
-                                done = True
-                            messages.append(
-                                {
-                                    "role": "tool",
-                                    "tool_call_id": tc.get("id", f"call_{turn}"),
-                                    "name": name,
-                                    "content": out,
-                                }
-                            )
-                        if done:
-                            break
-
+                    ep = await run_episode(
+                        client,
+                        "http://127.0.0.1:8000/v1/chat/completions",
+                        served_model,
+                        sb,
+                        spec.prompt,
+                        temperature=temperature,
+                        reasoning_effort=reasoning_effort,
+                    )
                     grade = grade_workspace(sb)
                 finally:
                     sb.cleanup()
@@ -277,10 +210,10 @@ def run_full_eval_suite(
                     "family": spec.family,
                     "mode": spec.mode,
                     "rollout_idx": rollout_idx,
-                    "turns": turns,
-                    "api_error": api_error,
+                    "turns": ep["turns"],
+                    "api_error": ep["api_error"],
                     "final_summary": sb.final_summary,
-                    "completion": messages[2:],
+                    "completion": ep["completion"],
                     "grade": asdict(grade),
                 }
 
