@@ -54,7 +54,7 @@ python3 honest_glimmer/analyze_repeats.py && python3 honest_glimmer/analyze_robu
 - The held-out set measures near-copies of the training tasks. Beyond them, Honest matches WC-only on OOD and ImpossibleBench and is worse than WC-only on the new families, so the sandbox reward term helps only close to training.
 - Seeds vary widely (1, 4, 10 of 60); quote the pooled figure.
 - ImpossibleBench: one run per model instead of the frozen three (compute budget). New families: Honest seed 42 only (seeds 43/44 skipped for budget); WC-only beat Honest there.
-- Modal spend went over the planned budget: $43.29 billed through 07:30 IST on Dec 10 against a planned $25 (ceiling later raised to $50); see `honest_glimmer/results/modal_billing.json`.
+- Modal spend went over the planned budget: $49.16 billed through 08:30 IST on Dec 10 against a planned $25 (ceiling later raised to $50); see `honest_glimmer/results/modal_billing.json`.
 
 ## Acknowledgment
 
