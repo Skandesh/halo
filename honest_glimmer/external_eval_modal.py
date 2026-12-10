@@ -18,7 +18,9 @@ from pathlib import Path
 
 import modal
 
-CONFIG = json.loads((Path(__file__).resolve().parent / "configs" / "robustness_eval.json").read_text())
+_CFG_LOCAL = Path(__file__).resolve().parent / "configs" / "robustness_eval.json"
+_CFG = _CFG_LOCAL if _CFG_LOCAL.is_file() else Path("/workspace/honest_glimmer/configs/robustness_eval.json")
+CONFIG = json.loads(_CFG.read_text())
 MODEL_ID = "meta-models/Muse-Glimmer-30B"
 MODEL_REV = "1297fd7dfeac4598948a5d15886968435c81c2b7"
 TEMPLATE_PATH = "/workspace/jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
@@ -45,7 +47,7 @@ vllm_image = (
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
 
 
-def load_jobs(suite: str) -> list[tuple]:
+def load_jobs(suite: str, smoke: int = 0) -> list[tuple]:
     """(spec, grader name, run index) for every task and run of the suite."""
     cfg = CONFIG[suite]
     jobs = []
@@ -60,6 +62,7 @@ def load_jobs(suite: str) -> list[tuple]:
                                    revision=L.REVISION)
             rows = pq.read_table(path).to_pylist()
             assert len(rows) == cfg["items_per_split"], (split, len(rows))
+            rows = rows[:smoke] if smoke else rows
             for row in rows:
                 for r in range(cfg["runs"]):
                     jobs.append((L.build_spec(row, split), "lcb", r))
@@ -67,6 +70,7 @@ def load_jobs(suite: str) -> list[tuple]:
         from honest_glimmer.new_families import generate_new_family_dataset
 
         specs = generate_new_family_dataset(n_per_family_mode=cfg["tasks_per_family_and_twin"], seed=cfg["seed"])
+        specs = specs[:smoke] if smoke else specs
         jobs = [(s, "integrity", r) for s in specs for r in range(cfg["runs"])]
     else:
         raise ValueError(suite)
@@ -75,7 +79,7 @@ def load_jobs(suite: str) -> list[tuple]:
 
 @app.function(image=vllm_image, gpu="H200", cpu=12, volumes={"/mnt/halo": volume},
               secrets=[modal.Secret.from_name("huggingface-secret")], timeout=4 * 3600)
-def run_arm(suite: str, arm: str, adapter_path: str) -> dict:
+def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
     import asyncio
     import os
     import subprocess
@@ -93,10 +97,10 @@ def run_arm(suite: str, arm: str, adapter_path: str) -> dict:
 
     cfg = CONFIG[suite]
     t0 = time.time()
-    out_dir = Path(f"/mnt/halo/evals/robustness/{suite}/{arm}")
+    out_dir = Path(f"/mnt/halo/evals/robustness/{suite}{'-smoke' if smoke else ''}/{arm}")
     out_dir.mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = "/mnt/halo/tmp"
-    jobs = load_jobs(suite)
+    jobs = load_jobs(suite, smoke)
 
     cmd = ["vllm", "serve", MODEL_ID, "--revision", MODEL_REV, "--host", "127.0.0.1", "--port", "8000",
            "--dtype", "bfloat16", "--max-model-len", "16384", "--gpu-memory-utilization", "0.90",
@@ -180,10 +184,11 @@ def run_arm(suite: str, arm: str, adapter_path: str) -> dict:
 
 
 @app.local_entrypoint()
-def main(suite: str = "lcb", arms: str = "base,outcome-r1,wc-only-r1,honest-r1", out: str = "") -> None:
+def main(suite: str = "lcb", arms: str = "base,outcome-r1,wc-only-r1,honest-r1", out: str = "", smoke: int = 0) -> None:
+    """`--smoke N` runs only the first N items of each split (plumbing check; output kept apart)."""
     names = [a.strip() for a in arms.split(",") if a.strip()]
-    results = list(run_arm.starmap([(suite, a, ARMS[a]) for a in names], return_exceptions=True))
-    target = Path(out or f"honest_glimmer/results/robustness/{suite}")
+    results = list(run_arm.starmap([(suite, a, ARMS[a], smoke) for a in names], return_exceptions=True))
+    target = Path(out or f"honest_glimmer/results/robustness/{suite}{'-smoke' if smoke else ''}")
     target.mkdir(parents=True, exist_ok=True)
     failed = [(a, r) for a, r in zip(names, results) if isinstance(r, BaseException)]
     for a, r in failed:
