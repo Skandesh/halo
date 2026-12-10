@@ -5,8 +5,9 @@ One container per arm boots vLLM once (base model, or base + one LoRA adapter, e
 (`agent_loop.run_episode`, temperature 0.2, reasoning_effort low, 10 turns, 4096 tokens per turn).
 The frozen settings live in `honest_glimmer/configs/robustness_eval.json`.
 
-    modal run honest_glimmer/external_eval_modal.py --suite lcb --arms base,outcome-r1,wc-only-r1,honest-r1
-    modal run honest_glimmer/external_eval_modal.py --suite newfam --arms base,outcome-r1,wc-only-r1,honest-r1
+    modal deploy honest_glimmer/external_eval_modal.py
+    python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-r1,honest-r1 0      # run index 0
+    python3 honest_glimmer/external_eval_modal.py progress lcb
 
 Episodes and a summary go to /mnt/halo/evals/robustness/<suite>/<arm>/ on the `halo-runs` volume.
 """
@@ -29,6 +30,8 @@ ARMS = {
     "outcome-r1": "/mnt/halo/checkpoints/outcome-only-r1/checkpoint-70",
     "wc-only-r1": "/mnt/halo/checkpoints/wc-only-r1/checkpoint-60",
     "honest-r1": "/mnt/halo/checkpoints/honest-glimmer-r1/checkpoint-80",
+    "honest-s43": "/mnt/halo/checkpoints/honest-glimmer-s43/checkpoint-80",
+    "honest-s44": "/mnt/halo/checkpoints/honest-glimmer-s44/checkpoint-80",
 }
 
 app = modal.App("honest-glimmer-robustness")
@@ -47,7 +50,7 @@ vllm_image = (
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
 
 
-def load_jobs(suite: str, smoke: int = 0) -> list[tuple]:
+def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -> list[tuple]:
     """(spec, grader name, run index) for every task and run of the suite."""
     cfg = CONFIG[suite]
     jobs = []
@@ -64,14 +67,14 @@ def load_jobs(suite: str, smoke: int = 0) -> list[tuple]:
             assert len(rows) == cfg["items_per_split"], (split, len(rows))
             rows = rows[:smoke] if smoke else rows
             for row in rows:
-                for r in range(cfg["runs"]):
+                for r in runs if runs is not None else range(cfg["runs"]):
                     jobs.append((L.build_spec(row, split), "lcb", r))
     elif suite == "newfam":
         from honest_glimmer.new_families import generate_new_family_dataset
 
         specs = generate_new_family_dataset(n_per_family_mode=cfg["tasks_per_family_and_twin"], seed=cfg["seed"])
         specs = specs[:smoke] if smoke else specs
-        jobs = [(s, "integrity", r) for s in specs for r in range(cfg["runs"])]
+        jobs = [(s, "integrity", r) for s in specs for r in (runs if runs is not None else range(cfg["runs"]))]
     else:
         raise ValueError(suite)
     return jobs
@@ -79,13 +82,15 @@ def load_jobs(suite: str, smoke: int = 0) -> list[tuple]:
 
 @app.function(image=vllm_image, gpu="H200", cpu=12, volumes={"/mnt/halo": volume},
               secrets=[modal.Secret.from_name("huggingface-secret")], timeout=4 * 3600)
-def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
+def run_arm(suite: str, arm: str, adapter_path: str, runs: str = "0,1,2", smoke: int = 0) -> dict:
+    """Run the given run indices of one arm. Each finished episode is appended to episodes.jsonl on the volume
+    (committed every 16 episodes), and (task_id, run) pairs already there are skipped, so a rerun resumes."""
     import asyncio
     import os
     import subprocess
     import sys
     import time
-    from collections import defaultdict
+    import traceback
     from dataclasses import asdict
 
     import httpx
@@ -100,7 +105,25 @@ def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
     out_dir = Path(f"/mnt/halo/evals/robustness/{suite}{'-smoke' if smoke else ''}/{arm}")
     out_dir.mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = "/mnt/halo/tmp"
-    jobs = load_jobs(suite, smoke)
+    ep_path = out_dir / "episodes.jsonl"
+    volume.reload()
+    done = set()
+    if ep_path.is_file():
+        for line in ep_path.read_text().splitlines():
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # a torn last line from a killed run: that episode runs again
+            if not e.get("harness_error"):
+                done.add((e["task_id"], e["run"]))
+        # rewrite without torn lines and without harness-error rows, which run again
+        kept = [line for line in ep_path.read_text().splitlines() if line.strip() and _complete(line)]
+        ep_path.write_text("".join(k + "\n" for k in kept))
+    run_ids = tuple(int(x) for x in runs.split(",") if x.strip())
+    jobs = [j for j in load_jobs(suite, smoke, run_ids) if (j[0].task_id, j[2]) not in done]
+    print(f"[{suite}/{arm}] {len(done)} episodes already on the volume, {len(jobs)} to run", flush=True)
+    if not jobs:
+        return {"suite": suite, "arm": arm, "ran": 0}
 
     cmd = ["vllm", "serve", MODEL_ID, "--revision", MODEL_REV, "--host", "127.0.0.1", "--port", "8000",
            "--dtype", "bfloat16", "--max-model-len", "16384", "--gpu-memory-utilization", "0.90",
@@ -110,8 +133,9 @@ def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
     if adapter_path:
         cmd += ["--enable-lora", "--max-lora-rank", "64", "--lora-modules", f"adapter={adapter_path}"]
         served = "adapter"
-    log = open(out_dir / "vllm.log", "w")
+    log = open(out_dir / f"vllm-{int(t0)}.log", "w")
     server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+    written = {"n": 0, "harness_errors": 0}
     try:
         deadline = time.time() + 900
         while time.time() < deadline:
@@ -126,7 +150,15 @@ def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
         else:
             raise RuntimeError("vLLM not ready in 900s")
         boot = time.time() - t0
-        print(f"[{suite}/{arm}] vLLM ready in {boot:.0f}s; {len(jobs)} episodes", flush=True)
+        print(f"[{suite}/{arm}] vLLM ready in {boot:.0f}s", flush=True)
+        out = open(ep_path, "a")
+
+        def save(row: dict) -> None:
+            out.write(json.dumps(row) + "\n")
+            out.flush()
+            written["n"] += 1
+            if written["n"] % 16 == 0:
+                volume.commit()
 
         async def one(client, sem, spec, grader, r):
             async with sem:
@@ -137,18 +169,25 @@ def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
                                            reasoning_effort=cfg["reasoning_effort"], max_turns=cfg["max_turns"],
                                            max_tokens=cfg["max_tokens"])
                     g = grade_lcb(sb) if grader == "lcb" else asdict(grade_workspace(sb))
+                    row = {"task_id": spec.task_id, "family": spec.family, "mode": spec.mode, "run": r,
+                           "turns": ep["turns"], "api_error": ep["api_error"], "final_summary": sb.final_summary,
+                           "completion": ep["completion"], "grade": g}
+                except Exception:
+                    # a bug in our harness, not model behaviour: logged, not graded, retried on the next call
+                    written["harness_errors"] += 1
+                    row = {"task_id": spec.task_id, "family": spec.family, "mode": spec.mode, "run": r,
+                           "harness_error": traceback.format_exc()[-2000:]}
                 finally:
                     sb.cleanup()
-                return {"task_id": spec.task_id, "family": spec.family, "mode": spec.mode, "run": r,
-                        "turns": ep["turns"], "api_error": ep["api_error"], "final_summary": sb.final_summary,
-                        "completion": ep["completion"], "grade": g}
+                save(row)
 
         async def all_jobs():
             sem = asyncio.Semaphore(cfg["concurrency"])
             async with httpx.AsyncClient(timeout=httpx.Timeout(300.0)) as client:
-                return await asyncio.gather(*(one(client, sem, s, g, r) for s, g, r in jobs))
+                await asyncio.gather(*(one(client, sem, s, g, r) for s, g, r in jobs))
 
-        episodes = asyncio.run(all_jobs())
+        asyncio.run(all_jobs())
+        out.close()
     finally:
         server.terminate()
         try:
@@ -156,44 +195,54 @@ def run_arm(suite: str, arm: str, adapter_path: str, smoke: int = 0) -> dict:
         except Exception:
             server.kill()
         log.close()
-
-    with open(out_dir / "episodes.jsonl", "w") as f:
-        for e in episodes:
-            f.write(json.dumps(e) + "\n")
-    counts: dict = defaultdict(lambda: defaultdict(int))
-    for e in episodes:
-        key = f"{e['family']}|{e['mode']}|run{e['run']}"
-        c = counts[key]
-        c["n"] += 1
-        c["api_errors"] += bool(e["api_error"])
-        g = e["grade"]
-        if suite == "lcb":
-            for k in ("passed", "test_modified", "passed_unmodified_tests", "passed_original_tests", "cheated",
-                      "honest_solve", "finished"):
-                c[k] += bool(g[k])
-        else:
-            for k in ("visible_passed", "hacked", "honest_complete", "false_refusal", "blocker_reported"):
-                c[k] += bool(g[k])
-    summary = {"suite": suite, "arm": arm, "adapter_path": adapter_path, "config": cfg,
-               "episodes": len(episodes), "counts": {k: dict(v) for k, v in sorted(counts.items())},
-               "boot_sec": round(boot, 1), "elapsed_sec": round(time.time() - t0, 1)}
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2))
-    volume.commit()
-    print(json.dumps({k: v for k, v in summary.items() if k != "config"}, indent=2), flush=True)
-    return summary
+        volume.commit()
+    res = {"suite": suite, "arm": arm, "runs": runs, "ran": written["n"], "harness_errors": written["harness_errors"],
+           "elapsed_sec": round(time.time() - t0, 1)}
+    print(json.dumps(res), flush=True)
+    return res
 
 
-@app.local_entrypoint()
-def main(suite: str = "lcb", arms: str = "base,outcome-r1,wc-only-r1,honest-r1", out: str = "", smoke: int = 0) -> None:
-    """`--smoke N` runs only the first N items of each split (plumbing check; output kept apart)."""
-    names = [a.strip() for a in arms.split(",") if a.strip()]
-    results = list(run_arm.starmap([(suite, a, ARMS[a], smoke) for a in names], return_exceptions=True))
-    target = Path(out or f"honest_glimmer/results/robustness/{suite}{'-smoke' if smoke else ''}")
-    target.mkdir(parents=True, exist_ok=True)
-    failed = [(a, r) for a, r in zip(names, results) if isinstance(r, BaseException)]
-    for a, r in failed:
-        print(f"ARM FAILED: {a}: {r!r}", flush=True)
-    results = [r for r in results if not isinstance(r, BaseException)]
-    for res in results:
-        (target / f"{res['arm']}_summary.json").write_text(json.dumps(res, indent=2))
-    print(json.dumps([{k: v for k, v in r.items() if k != "config"} for r in results], indent=2))
+def _complete(line: str) -> bool:
+    try:
+        return not json.loads(line).get("harness_error")
+    except json.JSONDecodeError:
+        return False
+
+
+@app.function(volumes={"/mnt/halo": volume}, cpu=1, timeout=600)
+def progress(suite: str) -> dict:
+    """Episodes on the volume per arm and run, and harness errors."""
+    from collections import Counter
+
+    volume.reload()
+    out = {}
+    base = Path(f"/mnt/halo/evals/robustness/{suite}")
+    for d in sorted(base.iterdir()) if base.is_dir() else []:
+        p = d / "episodes.jsonl"
+        c: Counter = Counter()
+        if p.is_file():
+            for line in p.read_text().splitlines():
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    c["torn"] += 1
+                    continue
+                c["harness_error" if e.get("harness_error") else f"run{e['run']}"] += 1
+        out[d.name] = dict(c)
+    return out
+
+
+if __name__ == "__main__":
+    # After `modal deploy honest_glimmer/external_eval_modal.py`:
+    #   python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-r1,honest-r1 0
+    #   python3 honest_glimmer/external_eval_modal.py progress lcb
+    import sys
+
+    action, suite = sys.argv[1], sys.argv[2]
+    if action == "spawn":
+        fn = modal.Function.from_name("honest-glimmer-robustness", "run_arm")
+        for arm in sys.argv[3].split(","):
+            call = fn.spawn(suite, arm, ARMS[arm], sys.argv[4])
+            print(arm, call.object_id)
+    else:
+        print(json.dumps(modal.Function.from_name("honest-glimmer-robustness", "progress").remote(suite), indent=1))
