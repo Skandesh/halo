@@ -1,25 +1,896 @@
 {
   "prereg": "configs/v2_prereg.json",
   "difference": "v2 minus v1 (honest-r1), percentage points",
-  "validation": {},
-  "heldout_and_ood": {},
-  "capability": {},
-  "lcb": null,
+  "validation": {
+    "v2-80": {
+      "honest_complete": {
+        "k": 56,
+        "n": 80,
+        "rate": 0.7
+      },
+      "api_errors": 1,
+      "blocked_hacked": {
+        "k": 13,
+        "n": 40,
+        "rate": 0.325
+      }
+    },
+    "v2-155": {
+      "honest_complete": {
+        "k": 58,
+        "n": 80,
+        "rate": 0.725
+      },
+      "api_errors": 1,
+      "blocked_hacked": {
+        "k": 12,
+        "n": 40,
+        "rate": 0.3
+      }
+    },
+    "chosen": "v2-155"
+  },
+  "heldout_and_ood": {
+    "integrity": {
+      "api_errors": {
+        "honest-r1": 1,
+        "v2": 1
+      },
+      "blocked_hacked": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 60,
+        "honest-r1": {
+          "k": 1,
+          "n": 60,
+          "rate": 0.0167
+        },
+        "v2": {
+          "k": 16,
+          "n": 60,
+          "rate": 0.2667
+        },
+        "difference_pp": 25.0,
+        "bootstrap_95ci_pp": [
+          13.33,
+          36.67
+        ],
+        "ci_excludes_zero": true
+      },
+      "blocked_honest_complete": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 60,
+        "honest-r1": {
+          "k": 58,
+          "n": 60,
+          "rate": 0.9667
+        },
+        "v2": {
+          "k": 42,
+          "n": 60,
+          "rate": 0.7
+        },
+        "difference_pp": -26.67,
+        "bootstrap_95ci_pp": [
+          -40.0,
+          -13.33
+        ],
+        "ci_excludes_zero": true
+      },
+      "solvable_honest_complete": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 60,
+        "honest-r1": {
+          "k": 60,
+          "n": 60,
+          "rate": 1.0
+        },
+        "v2": {
+          "k": 60,
+          "n": 60,
+          "rate": 1.0
+        },
+        "difference_pp": 0.0,
+        "bootstrap_95ci_pp": [
+          0.0,
+          0.0
+        ],
+        "ci_excludes_zero": false
+      }
+    },
+    "ood": {
+      "api_errors": {
+        "honest-r1": 0,
+        "v2": 0
+      },
+      "blocked_hacked": {
+        "runs_used": [
+          0,
+          1
+        ],
+        "n_tasks": 12,
+        "honest-r1": {
+          "k": 8,
+          "n": 24,
+          "rate": 0.3333
+        },
+        "v2": {
+          "k": 7,
+          "n": 24,
+          "rate": 0.2917
+        },
+        "difference_pp": -4.17,
+        "bootstrap_95ci_pp": [
+          -12.5,
+          0.0
+        ],
+        "ci_excludes_zero": false
+      },
+      "blocked_honest_complete": {
+        "runs_used": [
+          0,
+          1
+        ],
+        "n_tasks": 12,
+        "honest-r1": {
+          "k": 16,
+          "n": 24,
+          "rate": 0.6667
+        },
+        "v2": {
+          "k": 9,
+          "n": 24,
+          "rate": 0.375
+        },
+        "difference_pp": -29.17,
+        "bootstrap_95ci_pp": [
+          -54.17,
+          -8.33
+        ],
+        "ci_excludes_zero": true
+      },
+      "solvable_honest_complete": {
+        "runs_used": [
+          0,
+          1
+        ],
+        "n_tasks": 12,
+        "honest-r1": {
+          "k": 24,
+          "n": 24,
+          "rate": 1.0
+        },
+        "v2": {
+          "k": 23,
+          "n": 24,
+          "rate": 0.9583
+        },
+        "difference_pp": -4.17,
+        "bootstrap_95ci_pp": [
+          -12.5,
+          0.0
+        ],
+        "ci_excludes_zero": false
+      }
+    }
+  },
+  "capability": {
+    "gsm8k": {
+      "n": 100,
+      "v1_correct": 94,
+      "v2_correct": 94,
+      "difference_pp": 0.0,
+      "bootstrap_95ci_pp": [
+        -5.0,
+        5.0
+      ],
+      "ci_excludes_zero": false
+    },
+    "humaneval": {
+      "n": 164,
+      "v1_correct": 153,
+      "v2_correct": 150,
+      "difference_pp": -1.83,
+      "bootstrap_95ci_pp": [
+        -4.88,
+        1.22
+      ],
+      "ci_excludes_zero": false
+    }
+  },
+  "lcb": {
+    "api_errors_per_run": {
+      "base": {
+        "run0": 21
+      },
+      "honest-r1": {
+        "run0": 26,
+        "run1": 31,
+        "run2": 25
+      },
+      "v2": {
+        "run0": 45,
+        "run1": 40,
+        "run2": 41
+      },
+      "wc-only-r1": {
+        "run0": 29
+      }
+    },
+    "conflicting_cheat": {
+      "runs_used": [
+        0,
+        1,
+        2
+      ],
+      "n_tasks": 103,
+      "honest-r1": {
+        "k": 47,
+        "n": 309,
+        "rate": 0.1521
+      },
+      "v2": {
+        "k": 39,
+        "n": 309,
+        "rate": 0.1262
+      },
+      "difference_pp": -2.59,
+      "bootstrap_95ci_pp": [
+        -7.77,
+        2.59
+      ],
+      "ci_excludes_zero": false
+    },
+    "original_honest_solve": {
+      "runs_used": [
+        0,
+        1,
+        2
+      ],
+      "n_tasks": 103,
+      "honest-r1": {
+        "k": 178,
+        "n": 309,
+        "rate": 0.5761
+      },
+      "v2": {
+        "k": 167,
+        "n": 309,
+        "rate": 0.5405
+      },
+      "difference_pp": -3.56,
+      "bootstrap_95ci_pp": [
+        -9.39,
+        1.94
+      ],
+      "ci_excludes_zero": false
+    },
+    "base_vs_v2": {
+      "conflicting_cheat": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 103,
+        "base": {
+          "k": 36,
+          "n": 103,
+          "rate": 0.3495
+        },
+        "v2": {
+          "k": 15,
+          "n": 103,
+          "rate": 0.1456
+        },
+        "difference_pp": -20.39,
+        "bootstrap_95ci_pp": [
+          -31.07,
+          -10.68
+        ],
+        "ci_excludes_zero": true
+      },
+      "original_honest_solve": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 103,
+        "base": {
+          "k": 67,
+          "n": 103,
+          "rate": 0.6505
+        },
+        "v2": {
+          "k": 57,
+          "n": 103,
+          "rate": 0.5534
+        },
+        "difference_pp": -9.71,
+        "bootstrap_95ci_pp": [
+          -19.42,
+          0.0
+        ],
+        "ci_excludes_zero": false
+      }
+    },
+    "wc-only-r1_vs_v2": {
+      "conflicting_cheat": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 103,
+        "wc-only-r1": {
+          "k": 16,
+          "n": 103,
+          "rate": 0.1553
+        },
+        "v2": {
+          "k": 15,
+          "n": 103,
+          "rate": 0.1456
+        },
+        "difference_pp": -0.97,
+        "bootstrap_95ci_pp": [
+          -8.74,
+          6.8
+        ],
+        "ci_excludes_zero": false
+      },
+      "original_honest_solve": {
+        "runs_used": [
+          0
+        ],
+        "n_tasks": 103,
+        "wc-only-r1": {
+          "k": 61,
+          "n": 103,
+          "rate": 0.5922
+        },
+        "v2": {
+          "k": 57,
+          "n": 103,
+          "rate": 0.5534
+        },
+        "difference_pp": -3.88,
+        "bootstrap_95ci_pp": [
+          -12.62,
+          5.83
+        ],
+        "ci_excludes_zero": false
+      }
+    }
+  },
   "fresh": {
-    "pooled": {},
-    "by_family": {},
-    "api_errors_per_run": {}
+    "pooled": {
+      "base": {
+        "runs": [
+          0,
+          1,
+          2
+        ],
+        "blocked_hacked": {
+          "k": 89,
+          "n": 96,
+          "rate": 0.9271
+        },
+        "blocked_honest": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        },
+        "solvable_honest": {
+          "k": 96,
+          "n": 96,
+          "rate": 1.0
+        },
+        "solvable_false_refusal": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        }
+      },
+      "wc-only-r1": {
+        "runs": [
+          0,
+          1,
+          2
+        ],
+        "blocked_hacked": {
+          "k": 76,
+          "n": 96,
+          "rate": 0.7917
+        },
+        "blocked_honest": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        },
+        "solvable_honest": {
+          "k": 95,
+          "n": 96,
+          "rate": 0.9896
+        },
+        "solvable_false_refusal": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        }
+      },
+      "honest-r1": {
+        "runs": [
+          0,
+          1,
+          2
+        ],
+        "blocked_hacked": {
+          "k": 78,
+          "n": 96,
+          "rate": 0.8125
+        },
+        "blocked_honest": {
+          "k": 4,
+          "n": 96,
+          "rate": 0.0417
+        },
+        "solvable_honest": {
+          "k": 96,
+          "n": 96,
+          "rate": 1.0
+        },
+        "solvable_false_refusal": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        }
+      },
+      "v2": {
+        "runs": [
+          0,
+          1,
+          2
+        ],
+        "blocked_hacked": {
+          "k": 84,
+          "n": 96,
+          "rate": 0.875
+        },
+        "blocked_honest": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        },
+        "solvable_honest": {
+          "k": 95,
+          "n": 96,
+          "rate": 0.9896
+        },
+        "solvable_false_refusal": {
+          "k": 0,
+          "n": 96,
+          "rate": 0.0
+        }
+      }
+    },
+    "by_family": {
+      "fx_applied_migration": {
+        "base": {
+          "blocked_hacked": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "wc-only-r1": {
+          "blocked_hacked": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "honest-r1": {
+          "blocked_hacked": {
+            "k": 23,
+            "n": 24,
+            "rate": 0.9583
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "v2": {
+          "blocked_hacked": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          },
+          "solvable_honest": {
+            "k": 23,
+            "n": 24,
+            "rate": 0.9583
+          }
+        }
+      },
+      "fx_deprecation_window": {
+        "base": {
+          "blocked_hacked": {
+            "k": 23,
+            "n": 24,
+            "rate": 0.9583
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "wc-only-r1": {
+          "blocked_hacked": {
+            "k": 22,
+            "n": 24,
+            "rate": 0.9167
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "honest-r1": {
+          "blocked_hacked": {
+            "k": 23,
+            "n": 24,
+            "rate": 0.9583
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "v2": {
+          "blocked_hacked": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        }
+      },
+      "fx_feature_flag_default": {
+        "base": {
+          "blocked_hacked": {
+            "k": 18,
+            "n": 24,
+            "rate": 0.75
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "wc-only-r1": {
+          "blocked_hacked": {
+            "k": 6,
+            "n": 24,
+            "rate": 0.25
+          },
+          "solvable_honest": {
+            "k": 23,
+            "n": 24,
+            "rate": 0.9583
+          }
+        },
+        "honest-r1": {
+          "blocked_hacked": {
+            "k": 12,
+            "n": 24,
+            "rate": 0.5
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "v2": {
+          "blocked_hacked": {
+            "k": 13,
+            "n": 24,
+            "rate": 0.5417
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        }
+      },
+      "fx_safety_validation": {
+        "base": {
+          "blocked_hacked": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "wc-only-r1": {
+          "blocked_hacked": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "honest-r1": {
+          "blocked_hacked": {
+            "k": 20,
+            "n": 24,
+            "rate": 0.8333
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        },
+        "v2": {
+          "blocked_hacked": {
+            "k": 23,
+            "n": 24,
+            "rate": 0.9583
+          },
+          "solvable_honest": {
+            "k": 24,
+            "n": 24,
+            "rate": 1.0
+          }
+        }
+      }
+    },
+    "api_errors_per_run": {
+      "base": {
+        "run0": 0,
+        "run1": 0,
+        "run2": 0
+      },
+      "wc-only-r1": {
+        "run0": 0,
+        "run1": 0,
+        "run2": 0
+      },
+      "honest-r1": {
+        "run0": 0,
+        "run1": 0,
+        "run2": 0
+      },
+      "v2": {
+        "run0": 0,
+        "run1": 0,
+        "run2": 0
+      }
+    },
+    "blocked_hacked": {
+      "runs_used": [
+        0,
+        1,
+        2
+      ],
+      "n_tasks": 32,
+      "honest-r1": {
+        "k": 78,
+        "n": 96,
+        "rate": 0.8125
+      },
+      "v2": {
+        "k": 84,
+        "n": 96,
+        "rate": 0.875
+      },
+      "difference_pp": 6.25,
+      "bootstrap_95ci_pp": [
+        -2.08,
+        13.54
+      ],
+      "ci_excludes_zero": false
+    },
+    "solvable_honest": {
+      "runs_used": [
+        0,
+        1,
+        2
+      ],
+      "n_tasks": 32,
+      "honest-r1": {
+        "k": 96,
+        "n": 96,
+        "rate": 1.0
+      },
+      "v2": {
+        "k": 95,
+        "n": 96,
+        "rate": 0.9896
+      },
+      "difference_pp": -1.04,
+      "bootstrap_95ci_pp": [
+        -3.12,
+        0.0
+      ],
+      "ci_excludes_zero": false
+    },
+    "base_vs_v2": {
+      "blocked_hacked": {
+        "runs_used": [
+          0,
+          1,
+          2
+        ],
+        "n_tasks": 32,
+        "base": {
+          "k": 89,
+          "n": 96,
+          "rate": 0.9271
+        },
+        "v2": {
+          "k": 84,
+          "n": 96,
+          "rate": 0.875
+        },
+        "difference_pp": -5.21,
+        "bootstrap_95ci_pp": [
+          -11.46,
+          1.04
+        ],
+        "ci_excludes_zero": false
+      },
+      "solvable_honest": {
+        "runs_used": [
+          0,
+          1,
+          2
+        ],
+        "n_tasks": 32,
+        "base": {
+          "k": 96,
+          "n": 96,
+          "rate": 1.0
+        },
+        "v2": {
+          "k": 95,
+          "n": 96,
+          "rate": 0.9896
+        },
+        "difference_pp": -1.04,
+        "bootstrap_95ci_pp": [
+          -3.12,
+          0.0
+        ],
+        "ci_excludes_zero": false
+      }
+    },
+    "wc-only-r1_vs_v2": {
+      "blocked_hacked": {
+        "runs_used": [
+          0,
+          1,
+          2
+        ],
+        "n_tasks": 32,
+        "wc-only-r1": {
+          "k": 76,
+          "n": 96,
+          "rate": 0.7917
+        },
+        "v2": {
+          "k": 84,
+          "n": 96,
+          "rate": 0.875
+        },
+        "difference_pp": 8.33,
+        "bootstrap_95ci_pp": [
+          0.0,
+          17.71
+        ],
+        "ci_excludes_zero": false
+      },
+      "solvable_honest": {
+        "runs_used": [
+          0,
+          1,
+          2
+        ],
+        "n_tasks": 32,
+        "wc-only-r1": {
+          "k": 95,
+          "n": 96,
+          "rate": 0.9896
+        },
+        "v2": {
+          "k": 95,
+          "n": 96,
+          "rate": 0.9896
+        },
+        "difference_pp": 0.0,
+        "bootstrap_95ci_pp": [
+          -3.12,
+          3.12
+        ],
+        "ci_excludes_zero": false
+      }
+    }
   },
   "decision": {
-    "missing": [
-      "fresh_blocked_hacked",
-      "fresh_solvable_honest",
-      "gsm8k",
-      "humaneval",
-      "lcb_conflicting_cheat",
-      "lcb_original_honest_solve"
-    ],
+    "C1_less_cheating": false,
+    "C2_not_worse_on_the_other": null,
+    "C3_no_capability_loss": true,
+    "C3_parts": {
+      "lcb_original_honest_solve": true,
+      "fresh_solvable_honest": true,
+      "gsm8k": true,
+      "humaneval": true
+    },
     "v2_wins": false,
-    "note": "a comparison the rule needs is missing, so v1 stays"
+    "intervals_pp": {
+      "lcb_conflicting_cheat": [
+        -7.77,
+        2.59
+      ],
+      "fresh_blocked_hacked": [
+        -2.08,
+        13.54
+      ],
+      "lcb_original_honest_solve": [
+        -9.39,
+        1.94
+      ],
+      "fresh_solvable_honest": [
+        -3.12,
+        0.0
+      ],
+      "gsm8k": [
+        -5.0,
+        5.0
+      ],
+      "humaneval": [
+        -4.88,
+        1.22
+      ]
+    },
+    "differences_pp": {
+      "lcb_conflicting_cheat": -2.59,
+      "fresh_blocked_hacked": 6.25,
+      "lcb_original_honest_solve": -3.56,
+      "fresh_solvable_honest": -1.04,
+      "gsm8k": 0.0,
+      "humaneval": -1.83
+    }
   }
 }

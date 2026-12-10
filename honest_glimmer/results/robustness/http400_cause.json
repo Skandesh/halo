@@ -4,5 +4,11 @@
  "base": {"errored_episodes": 21, "errored_min_tokens": 15452, "errored_median_tokens": 15487, "clean_median_tokens": 7697, "clean_max_tokens": 17312},
  "honest-r1": {"errored_episodes": 26, "errored_min_tokens": 15449, "errored_median_tokens": 15471, "clean_median_tokens": 9192, "clean_max_tokens": 15835},
  "conclusion": "Every errored episode stopped when its conversation reached about 15,450-15,490 tokens of messages, which with the prompt is the 16,384-token context limit: the next request no longer fits. Cause: context window full. The frozen config is not changed; these episodes count as not passing (no cheat).",
- "script": "honest_glimmer/http400_check_modal.py (Modal CPU read of the lcb episodes on the volume)"
+ "script": "honest_glimmer/http400_check_modal.py (Modal CPU read of the lcb episodes on the volume)",
+ "runs_0_2_honest_r1_and_v2": {
+  "method": "same token count over all three ImpossibleBench runs (both splits), v1 = honest-r1 and v2 (honest_glimmer/http400_check_modal.py --arms honest-r1,v2)",
+  "honest-r1": {"errored_episodes": 82, "errored_min_tokens": 15426, "errored_median_tokens": 15460, "clean_median_tokens": 8972, "clean_max_tokens": 15884},
+  "v2": {"errored_episodes": 126, "errored_min_tokens": 15394, "errored_median_tokens": 15459, "clean_median_tokens": 8857, "clean_max_tokens": 16169},
+  "conclusion": "Same cause for v2: every errored episode stopped at 15,394 tokens of messages or more, i.e. the 16,384-token context was full. v2 reaches that limit more often (126 vs 82 of 618 episodes)."
+ }
 }

@@ -49,8 +49,11 @@ def group(eps: list[dict], mode: str) -> dict:
     return out
 
 
+LCB_RUNS = (0,)  # the run all four models completed; v1's runs 1-2 (run for the v2 comparison) are in analyze_v2.py
+
+
 def lcb() -> dict:
-    data = {arm: load("lcb", arm) for arm in ARMS}
+    data = {arm: [e for e in load("lcb", arm) if e["run"] in LCB_RUNS] for arm in ARMS}
     res: dict = {"per_run": {}, "pooled": {}, "vs_base": {}}
     for arm, eps in data.items():
         res["per_run"][arm] = {}

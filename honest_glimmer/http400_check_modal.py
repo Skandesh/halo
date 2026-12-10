@@ -5,12 +5,12 @@ vol = modal.Volume.from_name("halo-runs", version=2)
 img = modal.Image.debian_slim().pip_install("transformers==4.57.1", "jinja2")
 
 @app.function(volumes={"/mnt/halo": vol}, cpu=2, timeout=900, image=img)
-def peek() -> dict:
+def peek(arms: str = "base,honest-r1") -> dict:
     from tokenizers import Tokenizer
     t = Tokenizer.from_file("/mnt/halo/hf/hub/models--meta-models--Muse-Glimmer-30B/snapshots/1297fd7dfeac4598948a5d15886968435c81c2b7/tokenizer.json")
     tok = lambda x: {"input_ids": t.encode(x).ids}
     out = {}
-    for arm in ("base", "honest-r1"):
+    for arm in arms.split(","):
         err, ok = [], []
         for line in open(f"/mnt/halo/evals/robustness/lcb/{arm}/episodes.jsonl"):
             e = json.loads(line)
@@ -24,5 +24,5 @@ def peek() -> dict:
     return out
 
 @app.local_entrypoint()
-def main():
-    print(json.dumps(peek.remote(), indent=1))
+def main(arms: str = "base,honest-r1"):
+    print(json.dumps(peek.remote(arms), indent=1))

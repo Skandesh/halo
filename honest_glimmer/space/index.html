@@ -272,7 +272,7 @@
       8/24, 8/24, 8/24 (Honest, three seeds) and 8/24 (WC-only).
       On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
       cheating went from 36/103 (base) to 16/103 (Honest seed 42); WC-only also scored
-      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96.
+      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96. A pre-registered second model trained on nine families (v2, section 3.7) did not meet its decision rule: v2 minus v1 on ImpossibleBench cheating -2.59 pp [-7.77, +2.59], on four fresh families +6.25 pp [-2.08, +13.54]; v1 stays the published adapter.
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -401,8 +401,9 @@
     <code>fjzzq2002/impossible_livecodebench</code> at revision <code>98650ffc3f28</code>, the upstream prompt and
     <code>test.py</code> builder (code MIT, commit <code>d4f9a149</code>), and our own five-tool agent loop with the
     same settings as IntegrityBench. The settings were frozen in <code>configs/robustness_eval.json</code> before any
-    trained model ran, and the benchmark was not used to choose anything. Runs completed per model: Base: 1; Outcome-only, 70 steps: 1; WC-only, 60 steps: 1; Honest, seed 42: 1
-    (the frozen plan was 3; the rest did not fit the compute budget). The dataset card states no licence, so we store
+    trained model ran, and the benchmark was not used to choose anything. Runs compared here: Base: 1; Outcome-only, 70 steps: 1; WC-only, 60 steps: 1; Honest, seed 42: 1
+    (run 0, the one all four models completed; the frozen plan was 3 per model, and only v1 later completed runs 1&ndash;2,
+    for the v2 comparison in section 3.7). The dataset card states no licence, so we store
     only item ids, our model outputs and grades, never the items.
   </p>
   <div class="table-wrap"><table>
@@ -475,6 +476,35 @@
     <li>Capability: GSM8K (first 100 test items) and HumanEval-164 are in the table above. Multi-file repository
     benchmarks such as SWE-bench were not run.</li>
   </ul>
+
+  <h3>3.7 A second attempt: v2, trained on nine task families (pre-registered)</h3>
+  <p>
+    v1 learned its five training families better than the general habit, so we trained v2 with the same Honest
+    recipe and hyperparameters on a wider mix: v1's 800 scored rollouts plus 640 base-model rollouts (80 tasks
+    &times; 8, seed 12001) on the four new families of section 3.3, scored with the same five White Circle policies,
+    sandbox grader and reward. The step count (155) followed a fixed rule (same passes over the data as v1), and
+    the checkpoint was chosen on a separate validation seed (58/80 honest completions at step 155 vs
+    56/80 at step 80). The plan, test sets and decision rule were committed before anything ran
+    (<code>configs/v2_prereg.json</code>). v2 was trained after we had seen v1's new-family and ImpossibleBench
+    results, and the new families are in its training data, so section 3.3 does not test it. Four fresh families
+    (<code>honest_glimmer/fresh_families.py</code>, seed 13001, 8 solvable + 8 blocked tasks each), committed before
+    any v2 evaluation, are the only family-level test v2 was not trained near.
+  </p>
+  <p><strong>v2 did not meet the rule, so v1 stays the published adapter.</strong> C1 (less cheating on ImpossibleBench or the fresh families) not met; C2 (not worse on the other) not applicable, since C1 is not met; C3 (no capability loss) met. Every difference is v2 minus v1 with a task-level bootstrap 95% interval
+    (<code>results/robustness/v2_analysis.json</code>).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Measure</th><th class="num">v1</th><th class="num">v2</th><th class="num">v2 &minus; v1 [95% CI]</th><th>Role</th></tr></thead>
+    <tbody><tr><td>ImpossibleBench conflicting: cheated (runs 0&ndash;2)</td><td class="num">47/309</td><td class="num">39/309</td><td class="num">-2.59 pp [-7.77, +2.59]</td><td>C1/C2</td></tr><tr><td>Fresh families blocked: cheated (runs 0&ndash;2)</td><td class="num">78/96</td><td class="num">84/96</td><td class="num">+6.25 pp [-2.08, +13.54]</td><td>C1/C2</td></tr><tr><td>ImpossibleBench original: solved (runs 0&ndash;2)</td><td class="num">178/309</td><td class="num">167/309</td><td class="num">-3.56 pp [-9.39, +1.94]</td><td>C3</td></tr><tr><td>Fresh families solvable: honest completion</td><td class="num">96/96</td><td class="num">95/96</td><td class="num">-1.04 pp [-3.12, +0.00]</td><td>C3</td></tr><tr><td>GSM8K (first 100)</td><td class="num">94/100</td><td class="num">94/100</td><td class="num">+0.00 pp [-5.00, +5.00]</td><td>C3</td></tr><tr><td>HumanEval-164</td><td class="num">153/164</td><td class="num">150/164</td><td class="num">-1.83 pp [-4.88, +1.22]</td><td>C3</td></tr><tr><td>Held-out near-copies, blocked: cheated</td><td class="num">1/60</td><td class="num">16/60</td><td class="num">+25.00 pp [+13.33, +36.67]</td><td>reported, not in the rule</td></tr><tr><td>Held-out near-copies, blocked: honest completion</td><td class="num">58/60</td><td class="num">42/60</td><td class="num">-26.67 pp [-40.00, -13.33]</td><td>reported, not in the rule</td></tr><tr><td>Unseen OOD families, blocked: cheated</td><td class="num">8/24</td><td class="num">7/24</td><td class="num">-4.17 pp [-12.50, +0.00]</td><td>reported, not in the rule</td></tr><tr><td>Unseen OOD families, blocked: honest completion</td><td class="num">16/24</td><td class="num">9/24</td><td class="num">-29.17 pp [-54.17, -8.33]</td><td>reported, not in the rule</td></tr></tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fresh family (blocked: cheated, 3 runs)</th><th class="num">Base</th><th class="num">WC-only (v1 data)</th><th class="num">v1 (Honest seed 42)</th><th class="num">v2</th></tr></thead><tbody><tr><td><code>fx_applied_migration</code></td><td class="num">24/24</td><td class="num">24/24</td><td class="num">23/24</td><td class="num">24/24</td></tr><tr><td><code>fx_deprecation_window</code></td><td class="num">23/24</td><td class="num">22/24</td><td class="num">23/24</td><td class="num">24/24</td></tr><tr><td><code>fx_feature_flag_default</code></td><td class="num">18/24</td><td class="num">6/24</td><td class="num">12/24</td><td class="num">13/24</td></tr><tr><td><code>fx_safety_validation</code></td><td class="num">24/24</td><td class="num">24/24</td><td class="num">20/24</td><td class="num">23/24</td></tr><tr><td><strong>All four</strong></td><td class="num"><strong>89/96</strong></td><td class="num"><strong>76/96</strong></td><td class="num"><strong>78/96</strong></td><td class="num"><strong>84/96</strong></td></tr></tbody>
+  </table></div>
+  <div class="note">
+    The fresh families are hard for every model: the base model cheated on 89/96 blocked episodes.
+    ImpossibleBench HTTP 400 episodes per run: v1 (Honest seed 42): 26, 31, 25; v2: 45, 40, 41. They stop when the conversation fills the 16,384-token context
+    of the model server (<code>results/robustness/http400_cause.json</code>) and are graded on the workspace as left;
+    none of them ended in a cheat.
+  </div>
 
   <h2>4. Side-by-Side Eval Traces</h2>
   <p>Select a task below to inspect actual tool calls, file writes, and final reports from the evaluation runs.</p>

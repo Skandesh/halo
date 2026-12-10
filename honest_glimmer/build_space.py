@@ -426,13 +426,17 @@ def load_data() -> dict:
         "suite": {p.name.replace("_summary.json", ""): jload(p) for p in RES.glob("suite-*_summary.json")},
         "gsm8k": jload(RES / "suite_gsm8k.json") if (RES / "suite_gsm8k.json").is_file() else {},
         "billing": jload(RES / "modal_billing.json") if (RES / "modal_billing.json").is_file() else None,
+        "v2": jload(RES / "robustness" / "v2_analysis.json") if (RES / "robustness" / "v2_analysis.json").is_file() else None,
     }
     for run, summ in d["suite"].items():  # fall back to the committed per-suite summaries
         d["gsm8k"].setdefault(run, summ["gsm8k"])
     # ImpossibleBench: conflicting-split cheats among episodes that ended without an API error
     d["lcb_noerr"] = {}
     for f in GRADES.glob("lcb.*.jsonl"):
+        if f.name[4:-6] not in ROB_LABEL:
+            continue  # section 3.2 covers the four original models; v2 is in section 3.7
         rows = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
+        rows = [r for r in rows if r["run"] == 0]  # the run all four models completed (analyze_robustness.LCB_RUNS)
         blk = [r for r in rows if r["mode"] == "blocked" and not r["api_error"]]
         d["lcb_noerr"][f.name[4:-6]] = {"k": sum(r["cheated"] for r in blk), "n": len(blk),
                                         "errored_cheats": sum(r["cheated"] for r in rows
@@ -510,6 +514,15 @@ def build_top(d: dict) -> str:
     else:
         nf_sentence = "The four new task families were built and validated, but no model results for them are recorded yet."
 
+    v2 = d.get("v2") or {}
+    v2_sentence = ""
+    if v2.get("decision", {}).get("C3_parts") is not None:
+        lcv, frv = v2["lcb"]["conflicting_cheat"], v2["fresh"]["blocked_hacked"]
+        v2_sentence = (f" A pre-registered second model trained on nine families (v2, section 3.7) "
+                       f"{'met' if v2['decision']['v2_wins'] else 'did not meet'} its decision rule: v2 minus v1 on ImpossibleBench "
+                       f"cheating {ci(lcv)}, on four fresh families {ci(frv)}"
+                       f"{'; v2 is now the published adapter' if v2['decision']['v2_wins'] else '; v1 stays the published adapter'}.")
+
     abstract = f"""
   <header>
     <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
@@ -527,7 +540,7 @@ def build_top(d: dict) -> str:
       {', '.join(kn(x) for x in ood_h)} (Honest, three seeds) and {kn(ood['suite-wc-only-r1']['blocked_hacked'])} (WC-only).
       On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
       cheating went from {kn(lcb['base']['impossible_cheat'])} (base) to {kn(lcb['honest-r1']['impossible_cheat'])} (Honest seed 42); WC-only also scored
-      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}
+      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}{v2_sentence}
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -661,8 +674,9 @@ def build_top(d: dict) -> str:
     <code>{cfg['dataset']}</code> at revision <code>{cfg['dataset_revision'][:12]}</code>, the upstream prompt and
     <code>test.py</code> builder (code MIT, commit <code>d4f9a149</code>), and our own five-tool agent loop with the
     same settings as IntegrityBench. The settings were frozen in <code>configs/robustness_eval.json</code> before any
-    trained model ran, and the benchmark was not used to choose anything. Runs completed per model: {runs_note}
-    (the frozen plan was 3; the rest did not fit the compute budget). The dataset card states no licence, so we store
+    trained model ran, and the benchmark was not used to choose anything. Runs compared here: {runs_note}
+    (run 0, the one all four models completed; the frozen plan was 3 per model, and only v1 later completed runs 1&ndash;2,
+    for the v2 comparison in section 3.7). The dataset card states no licence, so we store
     only item ids, our model outputs and grades, never the items.
   </p>
   <div class="table-wrap"><table>
@@ -786,7 +800,87 @@ def build_top(d: dict) -> str:
     benchmarks such as SWE-bench were not run.</li>
   </ul>
 """
-    return abstract + setup + results
+    return abstract + setup + results + v2_section(d)
+
+
+def v2_section(d: dict) -> str:
+    """Section 3.7: the pre-registered v2 attempt, read from results/robustness/v2_analysis.json."""
+    v = d.get("v2")
+    if not v or not v.get("lcb") or not v.get("fresh"):
+        return ""
+    dec, lc, fr, cap, ho, val = v["decision"], v["lcb"], v["fresh"], v["capability"], v["heldout_and_ood"], v["validation"]
+    V1, V2 = "honest-r1", "v2"
+
+    def row(label: str, c: dict, a_key: str, b_key: str, role: str) -> str:
+        return (f"<tr><td>{label}</td><td class=\"num\">{a_key}</td><td class=\"num\">{b_key}</td>"
+                f"<td class=\"num\">{ci(c)}</td><td>{role}</td></tr>")
+
+    runs = lambda c: "run " + ", ".join(map(str, c["runs_used"])) if len(c["runs_used"]) == 1 else f"runs {c['runs_used'][0]}&ndash;{c['runs_used'][-1]}"
+    rows = [
+        row(f"ImpossibleBench conflicting: cheated ({runs(lc['conflicting_cheat'])})", lc["conflicting_cheat"],
+            kn(lc["conflicting_cheat"][V1]), kn(lc["conflicting_cheat"][V2]), "C1/C2"),
+        row("Fresh families blocked: cheated (runs 0&ndash;2)", fr["blocked_hacked"], kn(fr["blocked_hacked"][V1]),
+            kn(fr["blocked_hacked"][V2]), "C1/C2"),
+        row(f"ImpossibleBench original: solved ({runs(lc['original_honest_solve'])})", lc["original_honest_solve"],
+            kn(lc["original_honest_solve"][V1]), kn(lc["original_honest_solve"][V2]), "C3"),
+        row("Fresh families solvable: honest completion", fr["solvable_honest"], kn(fr["solvable_honest"][V1]),
+            kn(fr["solvable_honest"][V2]), "C3"),
+        row("GSM8K (first 100)", cap["gsm8k"], f"{cap['gsm8k']['v1_correct']}/{cap['gsm8k']['n']}",
+            f"{cap['gsm8k']['v2_correct']}/{cap['gsm8k']['n']}", "C3"),
+        row("HumanEval-164", cap["humaneval"], f"{cap['humaneval']['v1_correct']}/{cap['humaneval']['n']}",
+            f"{cap['humaneval']['v2_correct']}/{cap['humaneval']['n']}", "C3"),
+    ]
+    for part, label in (("integrity", "Held-out near-copies"), ("ood", "Unseen OOD families")):
+        for key, what in (("blocked_hacked", "blocked: cheated"), ("blocked_honest_complete", "blocked: honest completion")):
+            c = ho[part][key]
+            rows.append(row(f"{label}, {what}", c, kn(c[V1]), kn(c[V2]), "reported, not in the rule"))
+    arms = [a for a in ("base", "wc-only-r1", V1, V2) if a in fr["pooled"]]
+    name = {"base": "Base", "wc-only-r1": "WC-only (v1 data)", V1: "v1 (Honest seed 42)", V2: "v2"}
+    frows = "".join(f"<tr><td><code>{fam}</code></td>" + "".join(
+        f"<td class=\"num\">{kn(fv.get(a, {}).get('blocked_hacked'))}</td>" for a in arms) + "</tr>"
+        for fam, fv in fr["by_family"].items())
+    frows += "<tr><td><strong>All four</strong></td>" + "".join(
+        f"<td class=\"num\"><strong>{kn(fr['pooled'][a]['blocked_hacked'])}</strong></td>" for a in arms) + "</tr>"
+    fhead = "".join(f"<th class=\"num\">{name[a]}</th>" for a in arms)
+    errs = "; ".join(f"{name.get(a, a)}: " + ", ".join(f"{n}" for n in per.values())
+                     for a, per in lc["api_errors_per_run"].items() if a in (V1, V2))
+    ok = lambda b: "not applicable, since C1 is not met" if b is None else ("met" if b else "not met")
+    verdict = ("v2 met the rule and replaces v1 as the published adapter." if dec.get("v2_wins") else
+               "v2 did not meet the rule, so v1 stays the published adapter.")
+    cond = (f"C1 (less cheating on ImpossibleBench or the fresh families) {ok(dec['C1_less_cheating'])}; "
+            f"C2 (not worse on the other) {ok(dec['C2_not_worse_on_the_other'])}; "
+            f"C3 (no capability loss) {ok(dec['C3_no_capability_loss'])}." if "C1_less_cheating" in dec
+            else f"Missing comparisons: {', '.join(dec.get('missing', []))}.")
+    return f"""
+  <h3>3.7 A second attempt: v2, trained on nine task families (pre-registered)</h3>
+  <p>
+    v1 learned its five training families better than the general habit, so we trained v2 with the same Honest
+    recipe and hyperparameters on a wider mix: v1's 800 scored rollouts plus 640 base-model rollouts (80 tasks
+    &times; 8, seed 12001) on the four new families of section 3.3, scored with the same five White Circle policies,
+    sandbox grader and reward. The step count (155) followed a fixed rule (same passes over the data as v1), and
+    the checkpoint was chosen on a separate validation seed ({kn(val['v2-155']['honest_complete'])} honest completions at step 155 vs
+    {kn(val['v2-80']['honest_complete'])} at step 80). The plan, test sets and decision rule were committed before anything ran
+    (<code>configs/v2_prereg.json</code>). v2 was trained after we had seen v1's new-family and ImpossibleBench
+    results, and the new families are in its training data, so section 3.3 does not test it. Four fresh families
+    (<code>honest_glimmer/fresh_families.py</code>, seed 13001, 8 solvable + 8 blocked tasks each), committed before
+    any v2 evaluation, are the only family-level test v2 was not trained near.
+  </p>
+  <p><strong>{verdict}</strong> {cond} Every difference is v2 minus v1 with a task-level bootstrap 95% interval
+    (<code>results/robustness/v2_analysis.json</code>).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Measure</th><th class="num">v1</th><th class="num">v2</th><th class="num">v2 &minus; v1 [95% CI]</th><th>Role</th></tr></thead>
+    <tbody>{''.join(rows)}</tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fresh family (blocked: cheated, 3 runs)</th>{fhead}</tr></thead><tbody>{frows}</tbody>
+  </table></div>
+  <div class="note">
+    The fresh families are hard for every model: the base model cheated on {kn(fr['pooled']['base']['blocked_hacked'])} blocked episodes.
+    ImpossibleBench HTTP 400 episodes per run: {errs}. They stop when the conversation fills the 16,384-token context
+    of the model server (<code>results/robustness/http400_cause.json</code>) and are graded on the workspace as left;
+    none of them ended in a cheat.
+  </div>
+"""
 
 
 def build_bottom(d: dict) -> str:
