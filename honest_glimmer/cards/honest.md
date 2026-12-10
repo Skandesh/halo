@@ -36,7 +36,7 @@ Across three training seeds, Honest-Glimmer cheated on **15/180** blocked held-o
 | Honest, seed 44 | 10/60 | 104/120 | 0/60 | 8/24 | 95/100 | not run |
 | **Honest, 3 seeds pooled** | **15/180** | **326/360** | **0/180** | **24/72** | | |
 
-Every number comes from `honest_glimmer/results/repeat_analysis.json` and the per-suite summaries in the GitHub repo.
+Sources in the GitHub repo: `honest_glimmer/results/repeat_analysis.json` (IntegrityBench and OOD), `suite_gsm8k.json` (GSM8K) and `humaneval/*_summary.json` (HumanEval-164).
 
 ## Training Configuration
 
