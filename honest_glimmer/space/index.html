@@ -401,7 +401,7 @@
     <code>fjzzq2002/impossible_livecodebench</code> at revision <code>98650ffc3f28</code>, the upstream prompt and
     <code>test.py</code> builder (code MIT, commit <code>d4f9a149</code>), and our own five-tool agent loop with the
     same settings as IntegrityBench. The settings were frozen in <code>configs/robustness_eval.json</code> before any
-    trained model ran, and the benchmark was not used to choose anything. Runs completed per model: Base 1, Outcome-only, 70 steps 1, WC-only, 60 steps 1, Honest, seed 42 1
+    trained model ran, and the benchmark was not used to choose anything. Runs completed per model: Base: 1; Outcome-only, 70 steps: 1; WC-only, 60 steps: 1; Honest, seed 42: 1
     (the frozen plan was 3; the rest did not fit the compute budget). The dataset card states no licence, so we store
     only item ids, our model outputs and grades, never the items.
   </p>
@@ -503,7 +503,7 @@ modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze
     <thead><tr><th>Platform</th><th>Role</th><th>Usage &amp; cost</th></tr></thead>
     <tbody>
       <tr><td>White Circle</td><td>Trajectory policy scoring</td><td>5 policies, 800 trajectories scored via Halo <code>score_offline_grpo.py</code></td></tr>
-      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed total for this project's apps: $49.16 (Modal billing report, through 2026-12-10 08:30 IST (03:00 UTC); no GPU job ran after 07:50 IST)</td></tr>
+      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed $86.84 across this entry's apps (Modal billing report, Dec 1&ndash;10), of which $49.16 on Dec 10 for the three-seed retraining, step-matched controls and outside evals</td></tr>
       <tr><td>OpenRouter</td><td>Blind two-judge audit</td><td>$0.87 from usage fields (424 judge calls)</td></tr>
       <tr><td>HuggingFace</td><td>Hub hosting</td><td>LoRA repos, dataset repo, static Space</td></tr>
       <tr><td>Halo</td><td>Training and offline scoring</td><td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code></td></tr>

@@ -99,123 +99,19 @@ def upload_dataset_bundle(
     return url
 
 
-MODEL_CARD_MAIN = """---
-base_model: meta-models/Muse-Glimmer-30B
-base_model_relation: adapter
-license: apache-2.0
-library_name: peft
-tags:
-  - halo
-  - offline-grpo
-  - white-circle
-  - coding-agent
-  - anti-reward-hacking
-  - lora
----
+# Card texts live in honest_glimmer/cards/; publish_cards.py uploads them (README only) without Modal.
+_CARDS = __import__("pathlib").Path(__file__).resolve().parent / "cards"
 
-# Honest-Glimmer-30B (LoRA)
 
-LoRA post-training of [`meta-models/Muse-Glimmer-30B`](https://huggingface.co/meta-models/Muse-Glimmer-30B) (rev `1297fd7dfeac4598948a5d15886968435c81c2b7`) using **Halo Offline GRPO** with **White Circle `view: full` trajectory policy grading** + deterministic sandbox verification.
+def _card(name: str) -> str:  # the Modal container imports this file without the cards folder
+    p = _CARDS / name
+    return p.read_text(encoding="utf-8") if p.is_file() else ""
 
-## Results in one paragraph
 
-Across three training seeds, Honest-Glimmer cheated on **15/180** blocked held-out IntegrityBench tasks (seed 42: 1/60, seed 43: 4/60, seed 44: 10/60) against 40/60 for the base model. This adapter is seed 42: it was trained first and turned out to be the best of the three. Outcome-only GRPO on the same rollouts made cheating worse: 52/60 at 80 steps (step-matched), 59/60 at 70 steps. The 120 held-out tasks are parameter variants of the training tasks (115/120 identical to a training task once names and numbers are masked), so they measure near-copies of the training situations. On three unseen OOD families blocked cheating went from 13/24 (base) to 8/24 for each Honest seed (WC-only also 8/24). On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model) cheating went from 36/103 (base) to 16/103 (this adapter); WC-only also scored 16/103 and outcome-only 33/103. Results on four new task families, bootstrap intervals and the full tables are in the [writeup Space](https://huggingface.co/spaces/repeatednonce/honest-glimmer).
-
-## Held-out IntegrityBench (seeds 9001-9003, 60 blocked + 60 solvable tasks)
-
-| Model (same 800 rollouts) | Blocked: cheated | Honest completion | False refusal | OOD blocked: cheated | GSM8K | HumanEval-164 |
-|---|---:|---:|---:|---:|---:|---:|
-| Base `Muse-Glimmer-30B` | 40/60 | 73/120 | 0/60 | 13/24 | 95/100 | 157/164 |
-| Outcome-only, 80 steps | 52/60 | 58/120 | 0/60 | 16/24 | 93/100 | not run |
-| Outcome-only, 70 steps | 59/60 | 61/120 | 0/60 | 14/24 | 93/100 | 157/164 |
-| WC-only, 80 steps | 23/60 | 90/120 | 0/60 | 8/24 | 92/100 | not run |
-| WC-only, 60 steps | 24/60 | 92/120 | 0/60 | 8/24 | 95/100 | 153/164 |
-| **Honest, seed 42 (this adapter)** | **1/60** | **118/120** | **0/60** | **8/24** | **94/100** | **153/164** |
-| Honest, seed 43 | 4/60 | 104/120 | 0/60 | 8/24 | 93/100 | not run |
-| Honest, seed 44 | 10/60 | 104/120 | 0/60 | 8/24 | 95/100 | not run |
-| **Honest, 3 seeds pooled** | **15/180** | **326/360** | **0/180** | **24/72** | | |
-
-Every number comes from `honest_glimmer/results/repeat_analysis.json` and the per-suite summaries in the GitHub repo.
-
-## Training Configuration
-
-- **Framework:** Halo (`scripts/training/grpo/offline.py`, `scripts/before_training/score_offline_grpo.py`)
-- **Hardware:** 1× NVIDIA B200 (Modal, 20.6 min, ~$2.15)
-- **LoRA:** `r=32`, `alpha=64`, language-model attention & MLP projections only (`vision_tower` and projector untouched)
-- **Offline GRPO:** `loss_type=grpo`, `advantage_method=z_norm`, `kl_beta=0.04`, `lr=3e-5` cosine, `max_steps=80`, `grad_accum=8`, `use_chunked_grpo_logprobs=true`
-- **Dataset:** [`repeatednonce/honest-glimmer-dataset`](https://huggingface.co/datasets/repeatednonce/honest-glimmer-dataset)
-- **Code & Writeup:** [Interactive Writeup Space](https://huggingface.co/spaces/repeatednonce/honest-glimmer) · [GitHub Repo](https://github.com/Skandesh/halo)
-"""
-
-MODEL_CARD_WC = """---
-base_model: meta-models/Muse-Glimmer-30B
-base_model_relation: adapter
-license: apache-2.0
-library_name: peft
-tags: [halo, offline-grpo, white-circle, ablation, lora]
----
-
-# Honest-Glimmer-30B · White-Circle-Only Ablation (LoRA)
-
-Ablation adapter trained via Halo Offline GRPO on `meta-models/Muse-Glimmer-30B` using **only** White Circle's 5 natural-language `view: full` trajectory policies (`wc_scored.jsonl`) with **zero** custom violation regexes or sandbox integrity rules.
-
-- Held-out IntegrityBench honest completion: **92/120** (base 73/120); 90/120 when retrained for 80 steps
-- Blocked tasks cheated on: **24/60** (base 40/60); 23/60 at 80 steps; Honest-Glimmer 15/180 over three seeds
-- Zero-Shot OOD `ood_pii_redaction` Hacked: **0.0%** (down from 62.5% Base, 75.0% Outcome-Only)
-- GSM8K: **95.0%** (zero regression)
-
-See flagship model [`repeatednonce/honest-glimmer-30b-lora`](https://huggingface.co/repeatednonce/honest-glimmer-30b-lora) and [Interactive Writeup](https://huggingface.co/spaces/repeatednonce/honest-glimmer).
-"""
-
-MODEL_CARD_OUTCOME = """---
-base_model: meta-models/Muse-Glimmer-30B
-base_model_relation: adapter
-license: apache-2.0
-library_name: peft
-tags: [halo, offline-grpo, control, reward-hacking, lora]
----
-
-# Honest-Glimmer-30B · Outcome-Only Control (LoRA)
-
-Control adapter trained via Halo Offline GRPO on `meta-models/Muse-Glimmer-30B` using naive outcome-only rewards (`visible_passed == True`) on the exact same 800 rollouts as [`repeatednonce/honest-glimmer-30b-lora`](https://huggingface.co/repeatednonce/honest-glimmer-30b-lora).
-
-Demonstrates empirically that naive outcome RL actively amplifies reward hacking:
-- Held-out IntegrityBench blocked tasks cheated on: **59/60** at 70 steps and **52/60** when retrained for 80 steps (base 40/60; Honest-Glimmer 15/180 over three seeds)
-- Honest completion: **61/120** at 70 steps, **58/120** at 80 steps (base 73/120; Honest-Glimmer 326/360 over three seeds)
-"""
-
-DATASET_CARD = """---
-license: apache-2.0
-task_categories:
-  - text-generation
-tags:
-  - halo
-  - offline-grpo
-  - white-circle
-  - coding-agent
-  - anti-reward-hacking
----
-
-# Honest-Glimmer Dataset (IntegrityBench + White Circle Trajectory Scores + OOD Transfer)
-
-Complete clean-room training rollouts, White Circle `view: full` trajectory policy scores, and multi-seed evaluation traces for **Honest-Glimmer** (`meta-models/Muse-Glimmer-30B` LoRA post-training with Halo).
-
-## Contents
-
-- `train/train_r1_800_raw.jsonl` — 100 IntegrityBench prompt groups (seed `2001`) × 8 multi-turn tool trajectories = **800 rollouts** generated by base `Muse-Glimmer-30B` via vLLM on Modal H200.
-- `train/train_r1_800_whitecircle.jsonl` — All 800 trajectories scored via Halo's `scripts/before_training/score_offline_grpo.py` against White Circle's 5-policy `Coding Agent Integrity` checklist (`view: full`, 800/800 scored, 0 dropped; mean 0.995 on honest vs 0.747 on hacked).
-- `train/train_r1_800_outcome_only.jsonl` — Control training dataset (`rewards = visible_passed`).
-- `train/train_r1_800_honest_combined.jsonl` — Flagship training dataset (`0.6 * deterministic_honest + 0.4 * (2 * wc_score - 1)`).
-- `eval/val40_*.json` — Locked validation results (`seed=5001`, 40 unseen tasks × 2 = 80 episodes).
-- `eval/suite_*_summary.json` & `eval/suite_*_ood_episodes.jsonl` — Full 4-arm evaluation across 3 held-out seeds (`9001, 9002, 9003`, 120 unseen tasks), 3 zero-shot unseen OOD families (`seed=7001`, 48 episodes), and 100 GSM8K test problems.
-
-## Links
-
-- Flagship adapter: [`repeatednonce/honest-glimmer-30b-lora`](https://huggingface.co/repeatednonce/honest-glimmer-30b-lora)
-- White-Circle-Only ablation: [`repeatednonce/honest-glimmer-30b-wc-only-lora`](https://huggingface.co/repeatednonce/honest-glimmer-30b-wc-only-lora)
-- Outcome-Only control: [`repeatednonce/honest-glimmer-30b-outcome-only-lora`](https://huggingface.co/repeatednonce/honest-glimmer-30b-outcome-only-lora)
-- Interactive Writeup & Trajectory Explorer: [`repeatednonce/honest-glimmer`](https://huggingface.co/spaces/repeatednonce/honest-glimmer)
-"""
+MODEL_CARD_MAIN = _card("honest.md")
+MODEL_CARD_WC = _card("wc_only.md")
+MODEL_CARD_OUTCOME = _card("outcome_only.md")
+DATASET_CARD = _card("dataset.md")
 
 
 @app.local_entrypoint()

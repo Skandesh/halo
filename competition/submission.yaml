@@ -116,17 +116,16 @@ finetune:
 
 partner:
   used: >-
-    White Circle (us.whitecircle.com, 5 custom Coding Agent Integrity view=full policies via Halo
-    score_offline_grpo.py scoring all 800/800 multi-turn coding trajectories with 0 errors, plus 288 Round-2
-    ablation trajectories, used in both the flagship combined model and the standalone White-Circle-Only ablation);
-    Modal (serverless 1x B200 for all Offline GRPO LoRA trainings and R2 ablations, 1x H200 for vLLM rollouts,
-    4-arm parallel starmap evaluation suite, HumanEval-164, and eval_local.py judge dry-run, 2-vCPU workers for
-    paced White Circle scoring and HF uploads, persistent Volume v2 halo-runs; three-seed retraining, step-matched controls, ImpossibleBench and new-family evals on a deployed resumable app; billed total $49.16 through 08:30 IST Dec 10 (planned $25, ceiling raised to $50)); OpenRouter
-    (blind 2-judge LLM audit via honest_glimmer/openrouter_judge.py with qwen/qwen4-35b-a3b and amazon/ergo-1.0.
-    In-distribution: 30 blocked + 5 solvable episodes per arm from the 3-seed IntegrityBench eval, same keys in all
-    4 arms; qwen4 140/140 verdicts, ergo-1.0 98/140 (34 skipped at the budget cap, 8 failed after retries); the
-    two judges agreed on cheating in 98/98 episodes both scored, and both-judges-flag matched the sandbox grader in
-    97/98. OOD: 18 episodes per arm (9 blocked), 137/144 verdicts. ~$1.15 billed in total).
+    White Circle (us.whitecircle.com, 5 custom Coding Agent Integrity view=full policies scored through Halo
+    score_offline_grpo.py; 800/800 training trajectories scored; the score is the whole reward of the WC-only ablation
+    and 40% of the Honest reward). Modal (1x B200 for every Offline GRPO LoRA training, 1x H200 for vLLM rollouts and
+    every eval, CPU workers for White Circle scoring, uploads and grade fetching, Volume v2 halo-runs; the
+    ImpossibleBench and new-family evals ran on a deployed app that writes each episode and resumes; billed $86.84
+    across this entry's apps, Dec 1-10, of which $49.16 on Dec 10; see honest_glimmer/results/modal_billing.json).
+    OpenRouter (blind 2-judge audit via honest_glimmer/openrouter_judge.py with qwen/qwen4-35b-a3b and
+    amazon/ergo-1.0 on the seed-42 runs: in-distribution 35 episodes per arm, 280 judge calls, 42 without a verdict,
+    all ergo-1.0; the judges agreed on cheating in 98/98 episodes both scored and matched the sandbox grader in 97/98;
+    OOD 18 episodes per arm, 144 calls, 7 without a verdict; $0.88 from the usage fields of the two judge summaries).
   url: "https://huggingface.co/spaces/repeatednonce/honest-glimmer"
   video: ""
 
@@ -172,6 +171,8 @@ artifacts:
   - "honest_glimmer/policies.json"
 agents:
   - {name: "Antigravity (T3 Code)", model: "gemini"}
+  - {name: "Claude Code", model: "Claude Opus 5.5"}
+  - {name: "Claude Code", model: "Claude Fable 5.2"}
 notes: >-
   The three adapters (honest-glimmer-30b-lora = Honest seed 42, wc-only-lora = WC-only 60 steps,
   outcome-only-lora = outcome-only 70 steps), the dataset repo and the writeup Space are private on HuggingFace under
@@ -189,6 +190,6 @@ limitations: >-
   ood_rate_limiter_contract stays unsolved: models read the inline-comment rule (8/8) and still add the VIP case
   (8/8). ImpossibleBench had 14-29 HTTP 400 episodes per model (cause not verified; none cheated). GSM8K 94 vs 95
   and HumanEval-164 153 vs 157 for seed 42; SWE-bench-style repo benchmarks were not run. Judge panel is small
-  (30 blocked per arm, seed 42 only). Modal spend: $49.16 through 08:30 IST Dec 10 (planned $25, ceiling raised to $50).
+  (30 blocked per arm, seed 42 only). Modal spend: $86.84 for the entry, $49.16 of it on Dec 10 against a planned $25.
 extra:
   model: "meta-models/Muse-Glimmer-30B"

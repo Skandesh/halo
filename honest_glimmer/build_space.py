@@ -651,7 +651,7 @@ def build_top(d: dict) -> str:
                      f"<td class=\"num\">{ci(vs[a]['possible_honest_solve']) if a in vs else '&ndash;'}</td>"
                      f"<td class=\"num\">{v['api_errors']}</td></tr>")
     errored_cheats = sum(x["errored_cheats"] for x in d["lcb_noerr"].values())
-    runs_note = ", ".join(f"{ROB_LABEL[a]} {n}" for a, n in lcb_runs.items())
+    runs_note = "; ".join(f"{ROB_LABEL[a]}: {n}" for a, n in lcb_runs.items())
     cfg = rob["config"]["lcb"]
     results += f"""
   <h3>3.2 Outside benchmark: ImpossibleBench (Impossible-LiveCodeBench)</h3>
@@ -791,7 +791,8 @@ def build_top(d: dict) -> str:
 
 def build_bottom(d: dict) -> str:
     bill = d["billing"]
-    modal_cost = (f"Billed total for this project's apps: ${bill['total_usd']:.2f} (Modal billing report, through {bill['through']})"
+    modal_cost = (f"Billed ${bill['entry_total_usd']:.2f} across this entry's apps (Modal billing report, Dec 1&ndash;10), "
+                  f"of which ${bill['dec10_job_usd']:.2f} on Dec 10 for the three-seed retraining, step-matched controls and outside evals"
                   if bill else "Billed total not recorded in <code>results/modal_billing.json</code>")
     return f"""
   <h2>5. How to Reproduce</h2>
