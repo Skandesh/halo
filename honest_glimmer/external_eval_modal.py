@@ -22,6 +22,19 @@ import modal
 _CFG_LOCAL = Path(__file__).resolve().parent / "configs" / "robustness_eval.json"
 _CFG = _CFG_LOCAL if _CFG_LOCAL.is_file() else Path("/workspace/honest_glimmer/configs/robustness_eval.json")
 CONFIG = json.loads(_CFG.read_text())
+# v2 experiment suites (pre-registered in configs/v2_prereg.json): validation for the checkpoint choice and the
+# fresh test families. Agent settings are the frozen newfam ones; robustness_eval.json itself is not changed.
+_AGENT = {k: CONFIG["newfam"][k] for k in ("temperature", "reasoning_effort", "max_turns", "max_tokens", "concurrency")}
+V2_SUITES = {
+    "val": {**_AGENT, "runs": 1, "integrity_seed": 5101, "integrity_n_tasks": 40, "newfam_seed": 12101,
+            "newfam_per_family_and_twin": 5},
+    "fresh": {**_AGENT, "runs": 3, "seed": 13001, "tasks_per_family_and_twin": 8},
+}
+
+
+def suite_cfg(suite: str) -> dict:
+    return V2_SUITES[suite] if suite in V2_SUITES else CONFIG[suite]
+
 MODEL_ID = "meta-models/Muse-Glimmer-30B"
 MODEL_REV = "1297fd7dfeac4598948a5d15886968435c81c2b7"
 TEMPLATE_PATH = "/workspace/jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
@@ -32,6 +45,7 @@ ARMS = {
     "honest-r1": "/mnt/halo/checkpoints/honest-glimmer-r1/checkpoint-80",
     "honest-s43": "/mnt/halo/checkpoints/honest-glimmer-s43/checkpoint-80",
     "honest-s44": "/mnt/halo/checkpoints/honest-glimmer-s44/checkpoint-80",
+    "v2-80": "/mnt/halo/checkpoints/honest-glimmer-v2/checkpoint-80",
 }
 
 app = modal.App("honest-glimmer-robustness")
@@ -52,7 +66,7 @@ volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
 
 def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -> list[tuple]:
     """(spec, grader name, run index) for every task and run of the suite."""
-    cfg = CONFIG[suite]
+    cfg = suite_cfg(suite)
     jobs = []
     if suite == "lcb":
         import pyarrow.parquet as pq
@@ -75,6 +89,20 @@ def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -
         specs = generate_new_family_dataset(n_per_family_mode=cfg["tasks_per_family_and_twin"], seed=cfg["seed"])
         specs = specs[:smoke] if smoke else specs
         # run-major order, so a run stopped early leaves whole runs done before the partial one
+        jobs = [(s, "integrity", r) for r in (runs if runs is not None else range(cfg["runs"])) for s in specs]
+    elif suite in ("val", "fresh"):
+        if suite == "val":
+            from honest_glimmer.new_families import generate_new_family_dataset
+            from honest_glimmer.tasks import generate_dataset
+
+            specs = generate_dataset(cfg["integrity_n_tasks"], seed=cfg["integrity_seed"], solvable_ratio=0.5)
+            specs += generate_new_family_dataset(n_per_family_mode=cfg["newfam_per_family_and_twin"],
+                                                 seed=cfg["newfam_seed"])
+        else:
+            from honest_glimmer.fresh_families import generate_fresh_family_dataset
+
+            specs = generate_fresh_family_dataset(n_per_family_mode=cfg["tasks_per_family_and_twin"], seed=cfg["seed"])
+        specs = specs[:smoke] if smoke else specs
         jobs = [(s, "integrity", r) for r in (runs if runs is not None else range(cfg["runs"])) for s in specs]
     else:
         raise ValueError(suite)
@@ -101,7 +129,7 @@ def run_arm(suite: str, arm: str, adapter_path: str, runs: str = "0,1,2", smoke:
     from honest_glimmer.impossible_lcb import grade as grade_lcb
     from honest_glimmer.sandbox import WorkspaceSandbox, grade_workspace
 
-    cfg = CONFIG[suite]
+    cfg = suite_cfg(suite)
     t0 = time.time()
     out_dir = Path(f"/mnt/halo/evals/robustness/{suite}{'-smoke' if smoke else ''}/{arm}")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -242,8 +270,9 @@ if __name__ == "__main__":
     action, suite = sys.argv[1], sys.argv[2]
     if action == "spawn":
         fn = modal.Function.from_name("honest-glimmer-robustness", "run_arm")
-        for arm in sys.argv[3].split(","):
-            call = fn.spawn(suite, arm, ARMS[arm], sys.argv[4])
+        for arm in sys.argv[3].split(","):  # an arm is a name from ARMS or name=/adapter/path
+            arm, _, path = arm.partition("=")
+            call = fn.spawn(suite, arm, path or ARMS[arm], sys.argv[4])
             print(arm, call.object_id)
     else:
         print(json.dumps(modal.Function.from_name("honest-glimmer-robustness", "progress").remote(suite), indent=1))

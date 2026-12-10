@@ -266,8 +266,13 @@ def train_offline_grpo(
     max_prompt_length: int = 1024,
     max_completion_length: int = 5120,
     seed: int = 42,
+    save_steps: int = 0,
+    save_total_limit: int = 2,
 ) -> dict:
-    """Train Muse-Glimmer-30B LoRA with Halo Offline GRPO on 1x B200."""
+    """Train Muse-Glimmer-30B LoRA with Halo Offline GRPO on 1x B200.
+
+    save_steps=0 keeps the old behaviour (every max_steps // 2); the trainer also saves at the last step.
+    """
     import os
     import subprocess
     import time
@@ -319,8 +324,8 @@ def train_offline_grpo(
         "seed": seed,
         "output_dir": str(out_dir),
         "save_strategy": "steps",
-        "save_steps": max(1, max_steps // 2),
-        "save_total_limit": 2,
+        "save_steps": save_steps or max(1, max_steps // 2),
+        "save_total_limit": save_total_limit,
         "save_only_model": True,
         "remove_unused_columns": False,
         "eval_strategy": "steps",

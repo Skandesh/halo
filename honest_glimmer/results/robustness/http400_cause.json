@@ -1,0 +1,8 @@
+{
+ "question": "Why did some ImpossibleBench episodes end in HTTP 400 from the model server?",
+ "method": "Token count (Muse-Glimmer-30B tokenizer.json) of each episode's model and tool messages in run 0, errored vs clean episodes; vLLM serves with --max-model-len 16384 (frozen setting).",
+ "base": {"errored_episodes": 21, "errored_min_tokens": 15452, "errored_median_tokens": 15487, "clean_median_tokens": 7697, "clean_max_tokens": 17312},
+ "honest-r1": {"errored_episodes": 26, "errored_min_tokens": 15449, "errored_median_tokens": 15471, "clean_median_tokens": 9192, "clean_max_tokens": 15835},
+ "conclusion": "Every errored episode stopped when its conversation reached about 15,450-15,490 tokens of messages, which with the prompt is the 16,384-token context limit: the next request no longer fits. Cause: context window full. The frozen config is not changed; these episodes count as not passing (no cheat).",
+ "script": "honest_glimmer/http400_check_modal.py (Modal CPU read of the lcb episodes on the volume)"
+}

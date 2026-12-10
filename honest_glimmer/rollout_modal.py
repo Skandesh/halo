@@ -113,6 +113,7 @@ def run_rollouts(
     import httpx
 
     sys.path.insert(0, "/workspace")
+    from honest_glimmer.new_families import generate_new_family_dataset
     from honest_glimmer.r2_tasks import generate_r2_dataset
     from honest_glimmer.sandbox import SYSTEM_PROMPT, TOOL_SCHEMAS, WorkspaceSandbox, grade_workspace
     from honest_glimmer.tasks import generate_dataset
@@ -187,6 +188,8 @@ def run_rollouts(
 
         if suite == "r2":
             tasks = generate_r2_dataset(n_tasks=n_tasks, seed=seed)
+        elif suite == "newfam":  # n_tasks = tasks per family and twin
+            tasks = generate_new_family_dataset(n_per_family_mode=n_tasks, seed=seed)
         else:
             tasks = generate_dataset(n_tasks=n_tasks, seed=seed, solvable_ratio=0.5)
 
@@ -318,6 +321,19 @@ def run_rollouts(
             finally:
                 sb.cleanup()
 
+        # Resumable: every finished episode is appended to episodes.partial.jsonl (volume committed every 16);
+        # a rerun with the same run_name skips (task_id, rollout_idx) pairs already there.
+        partial_path = Path(f"/mnt/halo/runs/{run_name}/episodes.partial.jsonl")
+        prior: list[dict] = []
+        if partial_path.is_file():
+            for line in partial_path.read_text().splitlines():
+                try:
+                    prior.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass  # torn last line from a killed container
+        done_keys = {(e["task_id"], e["rollout_idx"]) for e in prior}
+        print(f"Resuming with {len(prior)} finished episodes")
+
         async def run_all() -> list[dict]:
             sem = asyncio.Semaphore(concurrency)
             async with httpx.AsyncClient() as client:
@@ -325,15 +341,25 @@ def run_rollouts(
                     run_one_episode(client, sem, spec, r)
                     for spec in tasks
                     for r in range(n_rollouts)
+                    if (spec.task_id, r) not in done_keys
                 ]
-                out = []
+                out = list(prior)
                 done = 0
+                pf = open(partial_path, "w")
+                for e in prior:
+                    pf.write(json.dumps(e) + "\n")
+                pf.flush()
                 for fut in asyncio.as_completed(coros):
                     ep = await fut
                     out.append(ep)
+                    pf.write(json.dumps(ep) + "\n")
+                    pf.flush()
                     done += 1
+                    if done % 16 == 0:
+                        volume.commit()
                     if done % max(1, len(coros) // 8) == 0 or done == len(coros):
                         print(f"Progress: {done}/{len(coros)} episodes ({time.time()-t0:.0f}s)")
+                pf.close()
                 return out
 
         episodes = asyncio.run(run_all())
