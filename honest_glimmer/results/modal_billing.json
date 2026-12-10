@@ -1,7 +1,7 @@
 {
  "source": "modal billing report --start 2026-12-10 --resolution h --json (workspace halo-skandesh), summed over all apps",
  "total_usd": 49.16,
- "through": "2026-12-10 08:30 IST (03:00 UTC); no app ran after 07:50 IST",
+ "through": "2026-12-10 08:30 IST (03:00 UTC); no GPU job ran after 07:50 IST",
  "by_app_usd": {
   "honest-glimmer-train": 10.29,
   "honest-glimmer-robustness": 31.8,
