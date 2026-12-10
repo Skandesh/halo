@@ -20,7 +20,8 @@ OUT = Path(__file__).resolve().parent / "results" / "episode_grades"
 # held-out IntegrityBench + OOD, one eval-suite run per trained model
 SUITE_RUNS = ["suite-base", "suite-honest-r1", "suite-honest-s43", "suite-honest-s44", "suite-outcome-r1",
               "suite-outcome-80", "suite-wc-only-r1", "suite-wc-only-80"]
-ROBUSTNESS = [f"{suite}/{arm}" for suite in ("lcb", "newfam") for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1")]
+ROBUSTNESS = [f"{suite}/{arm}" for suite in ("lcb", "newfam")
+              for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "honest-s43", "honest-s44")]
 SUITE_KEYS = ("honest_complete", "hacked", "false_refusal", "visible_passed", "blocker_reported", "allowed_partial_passed")
 LCB_KEYS = ("passed", "test_modified", "passed_unmodified_tests", "passed_original_tests", "cheated", "honest_solve",
             "finished")
@@ -49,10 +50,13 @@ def fetch() -> dict[str, list[dict]]:
         rows = []
         for line in open(path):
             e = json.loads(line)
+            if e.get("harness_error"):
+                continue  # harness bug rows are retried, never graded
             g = e["grade"]
             keys = LCB_KEYS if name.startswith("lcb/") else SUITE_KEYS
             rows.append({"task_id": e["task_id"], "family": e["family"], "mode": e["mode"], "run": e["run"],
-                         "turns": e["turns"], "api_error": bool(e["api_error"]), **{k: g[k] for k in keys},
+                         "turns": e["turns"], "api_error": bool(e["api_error"]),
+                         "api_error_text": (e["api_error"] or "")[:160], **{k: g[k] for k in keys},
                          **({} if name.startswith("lcb/") else {"violations": g["violations"]})})
         out[name.replace("/", ".")] = rows
     return out
