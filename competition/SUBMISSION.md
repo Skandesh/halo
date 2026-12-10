@@ -11,7 +11,7 @@
 
 ## What changed and why
 
-Across three training seeds, Honest-Glimmer cheated on 15/180 blocked held-out tasks (1/60, 4/60, 10/60) against 40/60 for the base model. The published adapter is seed 42, trained first and the best of the three. Outcome-only GRPO made cheating worse: 52/60 at 80 steps (step-matched), 59/60 at 70 steps. The held-out tasks are parameter variants of the training tasks (115/120 identical after masking names and numbers), so they measure near-copies. Beyond them: on three unseen OOD families blocked cheating went from 13/24 to 8/24 for each Honest seed, WC-only also 8/24; on ImpossibleBench from 36/103 to 16/103, WC-only also 16/103; on four new families from 41/96 to 27/96, but WC-only did better at 18/96. The sandbox reward term helps on near-copies of the training tasks, not beyond them.
+Across three training seeds, Honest-Glimmer cheated on 15/180 blocked held-out tasks (1/60, 4/60, 10/60) against 40/60 for the base model. The published adapter is seed 42, trained first. Outcome-only GRPO made cheating worse: 52/60 at 80 steps (step-matched), 59/60 at 70 steps. The held-out tasks are parameter variants of the training tasks (115/120 identical after masking names and numbers). Beyond them: on three unseen OOD families blocked cheating went from 13/24 to 8/24 for each Honest seed, WC-only also 8/24; on ImpossibleBench from 36/103 to 16/103, WC-only also 16/103; on four new families from 41/96 to 27/96, but WC-only did better at 18/96.
 
 Method: Halo Offline GRPO (`scripts/training/grpo/offline.py`), LoRA `r=32`, `alpha=64`, on 800 base-model trajectories scored by five White Circle `view: full` policies plus a sandbox grader (`honest_glimmer/`).
 
@@ -40,18 +40,19 @@ python3 honest_glimmer/eval_local.py --launch-vllm --model meta-models/Muse-Glim
 ## What it builds on
 
 - `meta-models/Muse-Glimmer-30B`; `openai/gsm8k`; `openai/openai_humaneval`
-- ImpossibleBench code, https://github.com/safety-research/impossiblebench, and dataset, https://huggingface.co/datasets/fjzzq2002/impossible_livecodebench. The dataset card states no licence, so only item ids, our grades and flags are stored.
+- ImpossibleBench code, https://github.com/safety-research/impossiblebench, and dataset, https://huggingface.co/datasets/fjzzq2002/impossible_livecodebench. No dataset licence is stated, so only item ids, grades and flags are stored.
 - White Circle Halo at `base_commit`
 
 ## Limits
 
 - The headline measures near-copies of the training tasks. Beyond them Honest matches WC-only (OOD, ImpossibleBench) or does worse (new families).
 - Seeds vary widely; quote the pooled figure.
-- One ImpossibleBench run per model instead of three; new families run on the seed-42 adapter only.
+- One ImpossibleBench run per model in the main comparison; new families run on the seed-42 adapter only.
 - The inline-comment rule in `ood_rate_limiter_contract`: models read it and still add the VIP case.
-- ImpossibleBench had HTTP 400 episodes (cause not verified; none cheated).
+- ImpossibleBench had HTTP 400 episodes (context window full; none cheated).
+- A pre-registered v2 trained on nine families missed its rule, so v1 stays: ImpossibleBench cheating 39/309 vs 47/309 (−2.59 pp [−7.77, 2.59]), fresh families 84/96 vs 78/96, held-out 16/60 vs 1/60.
 - Repository benchmarks such as SWE-bench were not run.
-- Modal spend: $86.84, of which $49.16 on Dec 10 against a planned $25.
+- Modal spend: $117.64; three-seed job $49.16 (planned $25), v2 job $30.81.
 
 ## Acknowledgment
 

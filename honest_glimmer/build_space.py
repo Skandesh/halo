@@ -887,6 +887,7 @@ def build_bottom(d: dict) -> str:
     bill = d["billing"]
     modal_cost = (f"Billed ${bill['entry_total_usd']:.2f} across this entry's apps (Modal billing report, Dec 1&ndash;10), "
                   f"of which ${bill['dec10_job_usd']:.2f} on Dec 10 for the three-seed retraining, step-matched controls and outside evals"
+                  + (f", and ${bill['v2_job_usd']:.2f} on Dec 10 for the v2 attempt (section 3.7)" if "v2_job_usd" in bill else "")
                   if bill else "Billed total not recorded in <code>results/modal_billing.json</code>")
     return f"""
   <h2>5. How to Reproduce</h2>
@@ -903,7 +904,9 @@ python3 honest_glimmer/analyze_repeats.py
 modal deploy honest_glimmer/external_eval_modal.py
 python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-r1,honest-r1 0
 python3 honest_glimmer/external_eval_modal.py spawn newfam base,outcome-r1,wc-only-r1,honest-r1 0,1,2
-modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py</code></pre>
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py
+# v2 against v1 under the pre-registered rule (configs/v2_prereg.json), from committed grades
+python3 honest_glimmer/analyze_v2.py</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap"><table>

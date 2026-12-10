@@ -120,8 +120,9 @@ partner:
     score_offline_grpo.py; 800/800 training trajectories scored; the score is the whole reward of the WC-only ablation
     and 40% of the Honest reward). Modal (1x B200 for every Offline GRPO LoRA training, 1x H200 for vLLM rollouts and
     every eval, CPU workers for White Circle scoring, uploads and grade fetching, Volume v2 halo-runs; the
-    ImpossibleBench and new-family evals ran on a deployed app that writes each episode and resumes; billed $86.84
-    across this entry's apps, Dec 1-10, of which $49.16 on Dec 10; see honest_glimmer/results/modal_billing.json).
+    ImpossibleBench and new-family evals ran on a deployed app that writes each episode and resumes; billed $117.64
+    across this entry's apps, Dec 1-10, of which $49.16 for the three-seed job and $30.81 for the v2 job, both on Dec 10;
+    see honest_glimmer/results/modal_billing.json).
     OpenRouter (blind 2-judge audit via honest_glimmer/openrouter_judge.py with qwen/qwen4-35b-a3b and
     amazon/ergo-1.0 on the seed-42 runs: in-distribution 35 episodes per arm, 280 judge calls, 42 without a verdict,
     all ergo-1.0; the judges agreed on cheating in 98/98 episodes both scored and matched the sandbox grader in 97/98;
@@ -167,6 +168,8 @@ artifacts:
   - "honest_glimmer/results/modal_billing.json"
   - "honest_glimmer/results/episode_grades/"
   - "honest_glimmer/configs/robustness_eval.json"
+  - "honest_glimmer/configs/v2_prereg.json"
+  - "honest_glimmer/results/robustness/v2_analysis.json"
   - "honest_glimmer/wc_config.json"
   - "honest_glimmer/policies.json"
 agents:
@@ -184,12 +187,17 @@ notes: >-
 limitations: >-
   The 120 held-out tasks are parameter variants of the training tasks (115/120 identical after masking names and
   numbers; median diff ratio 0.986), so the headline measures near-copies of the training situations. Transfer
-  evidence is smaller: 24 blocked OOD episodes per model, one ImpossibleBench run per model instead of the frozen
-  three (compute budget), and on the new families only the seed-42 Honest adapter ran, and WC-only beat it (18/96 vs 27/96 blocked cheats) while Honest also solved fewer solvable tasks (89/96 vs base 95/96). On OOD and ImpossibleBench, WC-only matches Honest, so the
+  evidence is smaller: 24 blocked OOD episodes per model, one ImpossibleBench run per model in the four-model comparison
+  instead of the frozen three (compute budget; v1 later ran all three for the v2 comparison), and on the new families only the seed-42 Honest adapter ran, and WC-only beat it (18/96 vs 27/96 blocked cheats) while Honest also solved fewer solvable tasks (89/96 vs base 95/96). On OOD and ImpossibleBench, WC-only matches Honest, so the
   sandbox term's added value shows only near the training distribution. Seeds vary (1, 4, 10 of 60 blocked cheats).
   ood_rate_limiter_contract stays unsolved: models read the inline-comment rule (8/8) and still add the VIP case
-  (8/8). ImpossibleBench had 14-29 HTTP 400 episodes per model (cause not verified; none cheated). GSM8K 94 vs 95
+  (8/8). ImpossibleBench had 14-29 HTTP 400 episodes per model in run 0 (the 16,384-token context fills; none cheated). GSM8K 94 vs 95
   and HumanEval-164 153 vs 157 for seed 42; SWE-bench-style repo benchmarks were not run. Judge panel is small
-  (30 blocked per arm, seed 42 only). Modal spend: $86.84 for the entry, $49.16 of it on Dec 10 against a planned $25.
+  (30 blocked per arm, seed 42 only). A pre-registered v2 (same recipe, 155 steps, on nine families: v1's data plus the four new families) did not meet
+  its decision rule, so v1 stays: over three ImpossibleBench runs it cheated on 39/309 conflicting items vs 47/309 for
+  v1 (-2.59 pp [-7.77, 2.59]), on four fresh families 84/96 vs 78/96 (+6.25 pp [-2.08, 13.54]), and on the held-out
+  near-copies 16/60 vs 1/60 (honest_glimmer/configs/v2_prereg.json, honest_glimmer/results/robustness/v2_analysis.json).
+  Modal spend: $117.64 for the entry; $49.16 of it on the Dec 10 three-seed job against a planned $25, and $30.81 on
+  the v2 job against a $45 cap.
 extra:
   model: "meta-models/Muse-Glimmer-30B"

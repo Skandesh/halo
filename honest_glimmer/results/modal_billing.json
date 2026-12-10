@@ -1,16 +1,17 @@
 {
  "source": "modal billing report (workspace halo-skandesh), JSON, summed per app; honest-nemotron* apps excluded (separate entry)",
- "entry_total_usd": 86.84,
+ "entry_total_usd": 117.64,
  "entry_range": "2026-12-01 to 2026-12-11 (exclusive), all Honest-Glimmer apps",
  "entry_by_app_usd": {
-  "honest-glimmer-robustness": 31.8,
-  "honest-glimmer-train": 24.56,
-  "honest-glimmer-eval-suite": 17.65,
-  "honest-glimmer-rollouts": 7.32,
-  "honest-glimmer-humaneval": 3.22,
-  "honest-glimmer-dryrun-eval-local": 1.26,
-  "halo-muse-glimmer-smoke": 0.98,
-  "honest-glimmer-hf-publish": 0.04
+  "honest-glimmer-robustness": 52.93,
+  "honest-glimmer-train": 29.77,
+  "honest-glimmer-eval-suite": 19.58,
+  "honest-glimmer-rollouts": 9.32,
+  "honest-glimmer-humaneval": 3.76,
+  "honest-glimmer-dryrun-eval-local": 1.27,
+  "halo-muse-glimmer-smoke": 0.99,
+  "honest-glimmer-hf-publish": 0.05,
+  "CPU checks (peeks, grade fetches, HTTP 400 check)": 0.01
  },
  "dec10_job_usd": 49.16,
  "dec10_job_through": "2026-12-10 08:30 IST (03:00 UTC); no GPU job ran after 07:50 IST",
@@ -22,5 +23,17 @@
  },
  "dec10_planned_budget_usd": 25,
  "dec10_raised_ceiling_usd": 50,
- "rounding": "totals rounded up to the cent"
+ "rounding": "totals rounded up to the cent",
+ "v2_job_usd": 30.81,
+ "v2_job_through": "2026-12-10 05:00-10:00 UTC (10:30-15:30 IST), billing report read at 10:02 UTC; no GPU job ran after 09:05 UTC",
+ "v2_job_by_app_usd": {
+  "honest-glimmer-robustness": 21.13,
+  "honest-glimmer-train": 5.2,
+  "honest-glimmer-rollouts": 2.01,
+  "honest-glimmer-eval-suite": 1.93,
+  "honest-glimmer-humaneval": 0.54,
+  "CPU checks (peeks, grade fetches, HTTP 400 check)": 0.01
+ },
+ "v2_job_cap_usd": 45,
+ "v2_job_stop_launching_at_usd": 38
 }

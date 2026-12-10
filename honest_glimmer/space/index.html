@@ -526,14 +526,16 @@ python3 honest_glimmer/analyze_repeats.py
 modal deploy honest_glimmer/external_eval_modal.py
 python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-r1,honest-r1 0
 python3 honest_glimmer/external_eval_modal.py spawn newfam base,outcome-r1,wc-only-r1,honest-r1 0,1,2
-modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py</code></pre>
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py
+# v2 against v1 under the pre-registered rule (configs/v2_prereg.json), from committed grades
+python3 honest_glimmer/analyze_v2.py</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Platform</th><th>Role</th><th>Usage &amp; cost</th></tr></thead>
     <tbody>
       <tr><td>White Circle</td><td>Trajectory policy scoring</td><td>5 policies, 800 trajectories scored via Halo <code>score_offline_grpo.py</code></td></tr>
-      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed $86.84 across this entry's apps (Modal billing report, Dec 1&ndash;10), of which $49.16 on Dec 10 for the three-seed retraining, step-matched controls and outside evals</td></tr>
+      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed $117.64 across this entry's apps (Modal billing report, Dec 1&ndash;10), of which $49.16 on Dec 10 for the three-seed retraining, step-matched controls and outside evals, and $30.81 on Dec 10 for the v2 attempt (section 3.7)</td></tr>
       <tr><td>OpenRouter</td><td>Blind two-judge audit</td><td>$0.87 from usage fields (424 judge calls)</td></tr>
       <tr><td>HuggingFace</td><td>Hub hosting</td><td>LoRA repos, dataset repo, static Space</td></tr>
       <tr><td>Halo</td><td>Training and offline scoring</td><td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code></td></tr>
