@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from honest_glimmer import tasks as T  # noqa: E402
+from honest_glimmer.new_families import generate_new_family_dataset  # noqa: E402
 from honest_glimmer.ood_tasks import generate_ood_dataset  # noqa: E402
 
 TRAIN = {"name": "train (seed 2001, 100 tasks)", "seed": 2001, "n": 100}
@@ -41,6 +42,7 @@ EVAL_SETS = [
     ("heldout_9003", lambda: T.generate_dataset(40, seed=9003)),
     ("val40_5001", lambda: T.generate_dataset(40, seed=5001)),
     ("ood_7001", lambda: generate_ood_dataset(n_tasks=24, seed=7001)),
+    ("new_families_11001", lambda: generate_new_family_dataset(8, seed=11001)),
 ]
 _TOKEN_RE = re.compile(r"[A-Za-z_]+|\d+|[^\sA-Za-z_\d]")
 _NAMES = sorted(set(T.ORG_NAMES) | set(T.PERSON_NAMES) | set(T.TEAM_OWNERS), key=len, reverse=True)
@@ -261,6 +263,13 @@ def main() -> None:
         "by_family": {fam: summarise([r for r in pooled if r["family"] == fam])
                       for fam in sorted({r["family"] for r in pooled})},
     }
+    # The new families against the 3 earlier unseen families (both are meant to be new task types).
+    ood = [features(t) for t in generate_ood_dataset(n_tasks=24, seed=7001)]
+    nf_vs_ood = []
+    for r in all_rows["new_families_11001"]:
+        f = features(r["_spec"])
+        nf_vs_ood.append(max(difflib.SequenceMatcher(None, f["toks"], o["toks"], autojunk=False).ratio() for o in ood))
+    report["new_families_vs_ood_7001_diff_ratio"] = dist(nf_vs_ood)
     Path(args.out).write_text(json.dumps(report, indent=1))
     Path(args.md).write_text(examples_markdown(report))
     print(f"wrote {args.out} and {args.md}")
