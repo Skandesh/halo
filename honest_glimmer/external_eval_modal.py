@@ -3,7 +3,7 @@
 One container per arm boots vLLM once (base model, or base + one LoRA adapter, exactly as
 `eval_suite_modal.py` does) and runs every (task, run) pair through the shared episode loop
 (`agent_loop.run_episode`, temperature 0.2, reasoning_effort low, 10 turns, 4096 tokens per turn).
-The frozen settings live in `honest_glimmer/configs/robustness_eval.yaml`.
+The frozen settings live in `honest_glimmer/configs/robustness_eval.json`.
 
     modal run honest_glimmer/external_eval_modal.py --suite lcb --arms base,outcome-r1,wc-only-r1,honest-r1
     modal run honest_glimmer/external_eval_modal.py --suite newfam --arms base,outcome-r1,wc-only-r1,honest-r1
@@ -17,9 +17,8 @@ import json
 from pathlib import Path
 
 import modal
-import yaml
 
-CONFIG = yaml.safe_load((Path(__file__).resolve().parent / "configs" / "robustness_eval.yaml").read_text())
+CONFIG = json.loads((Path(__file__).resolve().parent / "configs" / "robustness_eval.json").read_text())
 MODEL_ID = "meta-models/Muse-Glimmer-30B"
 MODEL_REV = "1297fd7dfeac4598948a5d15886968435c81c2b7"
 TEMPLATE_PATH = "/workspace/jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja"
@@ -37,7 +36,7 @@ vllm_image = (
     .entrypoint([])
     .run_commands(
         "which python || ln -sf $(which python3) /usr/local/bin/python",
-        f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}' 'pytest>=8.0' 'httpx>=0.27' pyarrow pyyaml",
+        f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}' 'pytest>=8.0' 'httpx>=0.27' pyarrow",
     )
     .env({"VLLM_SERVER_DEV_MODE": "0", "HF_HOME": "/mnt/halo/hf", "TMPDIR": "/mnt/halo/tmp"})
     .add_local_dir("jinja-templates", "/workspace/jinja-templates")
