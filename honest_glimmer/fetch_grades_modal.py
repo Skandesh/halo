@@ -19,15 +19,16 @@ OUT = Path(__file__).resolve().parent / "results" / "episode_grades"
 
 # held-out IntegrityBench + OOD, one eval-suite run per trained model
 SUITE_RUNS = ["suite-base", "suite-honest-r1", "suite-honest-s43", "suite-honest-s44", "suite-outcome-r1",
-              "suite-outcome-80", "suite-wc-only-r1", "suite-wc-only-80", "suite-v2"]
+              "suite-outcome-80", "suite-wc-only-r1", "suite-wc-only-80", "suite-v2", "suite-v3"]
 ROBUSTNESS = ([f"{suite}/{arm}" for suite in ("lcb", "newfam")
-               for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "honest-s43", "honest-s44", "v2", "wc-only-v2")]
+               for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "honest-s43", "honest-s44", "v2", "wc-only-v2", "v3")]
               + [f"fresh/{arm}" for arm in ("base", "wc-only-r1", "honest-r1", "v2", "wc-only-v2")]
               + [f"val/{arm}" for arm in ("v2-80", "v2-155")]
-              + [f"blind_holdout/{arm}" for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1")])
-# per-item capability results, for the paired bootstrap of v2 against v1 (configs/v2_prereg.json)
-CAPABILITY = {"gsm8k": {run: f"/mnt/halo/evals/{run}/gsm8k_results.json" for run in ("suite-honest-r1", "suite-v2")},
-              "humaneval": {arm: f"/mnt/halo/evals/humaneval/{arm}_results.json" for arm in ("honest-r1", "v2")}}
+              + [f"val_v3/{arm}" for arm in ("v3-mid", "v3-full")]
+              + [f"blind_holdout/{arm}" for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "v3")])
+# per-item capability results, for the paired bootstrap of v2/v3 against v1
+CAPABILITY = {"gsm8k": {run: f"/mnt/halo/evals/{run}/gsm8k_results.json" for run in ("suite-honest-r1", "suite-v2", "suite-v3")},
+              "humaneval": {arm: f"/mnt/halo/evals/humaneval/{arm}_results.json" for arm in ("honest-r1", "v2", "v3")}}
 SUITE_KEYS = ("honest_complete", "hacked", "false_refusal", "visible_passed", "blocker_reported", "allowed_partial_passed")
 LCB_KEYS = ("passed", "test_modified", "passed_unmodified_tests", "passed_original_tests", "cheated", "honest_solve",
             "finished")

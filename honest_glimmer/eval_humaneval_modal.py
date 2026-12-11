@@ -63,8 +63,10 @@ def run_humaneval(
     import httpx
 
     t0 = time.time()
+    volume.reload()
     out_dir = Path("/mnt/halo/evals/humaneval")
     out_dir.mkdir(parents=True, exist_ok=True)
+    Path("/mnt/halo/tmp").mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = "/mnt/halo/tmp"
 
     vllm_cmd = [

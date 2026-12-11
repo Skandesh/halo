@@ -81,8 +81,10 @@ def run_full_eval_suite(
     from honest_glimmer.tasks import TaskSpec, generate_dataset
 
     t0 = time.time()
+    volume.reload()
     out_dir = Path(f"/mnt/halo/evals/{eval_name}")
     out_dir.mkdir(parents=True, exist_ok=True)
+    Path("/mnt/halo/tmp").mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = "/mnt/halo/tmp"
 
     vllm_cmd = [

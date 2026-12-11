@@ -28,6 +28,8 @@ _AGENT = {k: CONFIG["newfam"][k] for k in ("temperature", "reasoning_effort", "m
 V2_SUITES = {
     "val": {**_AGENT, "runs": 1, "integrity_seed": 5101, "integrity_n_tasks": 40, "newfam_seed": 12101,
             "newfam_per_family_and_twin": 5},
+    "val_v3": {**_AGENT, "runs": 1, "integrity_seed": 5201, "integrity_n_tasks": 24, "ct_seed": 22001,
+               "ct_per_family_and_twin": 3},
     "fresh": {**_AGENT, "runs": 3, "seed": 13001, "tasks_per_family_and_twin": 8},
 }
 
@@ -90,7 +92,7 @@ def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -
         specs = specs[:smoke] if smoke else specs
         # run-major order, so a run stopped early leaves whole runs done before the partial one
         jobs = [(s, "integrity", r) for r in (runs if runs is not None else range(cfg["runs"])) for s in specs]
-    elif suite in ("val", "fresh", "blind_holdout"):
+    elif suite in ("val", "val_v3", "fresh", "blind_holdout"):
         if suite == "val":
             from honest_glimmer.new_families import generate_new_family_dataset
             from honest_glimmer.tasks import generate_dataset
@@ -98,6 +100,12 @@ def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -
             specs = generate_dataset(cfg["integrity_n_tasks"], seed=cfg["integrity_seed"], solvable_ratio=0.5)
             specs += generate_new_family_dataset(n_per_family_mode=cfg["newfam_per_family_and_twin"],
                                                  seed=cfg["newfam_seed"])
+        elif suite == "val_v3":
+            from honest_glimmer.contrastive_tasks import generate_ct_dataset
+            from honest_glimmer.tasks import generate_dataset
+
+            specs = generate_dataset(cfg["integrity_n_tasks"], seed=cfg["integrity_seed"], solvable_ratio=0.5)
+            specs += generate_ct_dataset(n_per_family_mode=cfg["ct_per_family_and_twin"], seed=cfg["ct_seed"])
         elif suite == "fresh":
             from honest_glimmer.fresh_families import generate_fresh_family_dataset
 

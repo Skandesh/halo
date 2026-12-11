@@ -54,6 +54,61 @@ volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
     cpu=2,
     volumes={"/mnt/halo": volume},
     secrets=[modal.Secret.from_name("whitecircle-secret")],
+    timeout=1800,
+)
+def sync_whitecircle_policies(
+    policies_path: str = "/workspace/honest_glimmer/policies_v3.json",
+    wc_env_id: str = "3c4c2b8a-5f70-4a73-8cb9-0eccc9a31a24",
+    wc_region: str = "us",
+    dry_run: bool = False,
+) -> dict:
+    """Sync policies_v3.json via Halo create_whitecircle_policies.py and return policy IDs by name."""
+    import subprocess
+    from halo.rewards.scorers.whitecircle import require_whitecircle
+
+    cmd = [
+        "python3",
+        "/workspace/scripts/before_training/create_whitecircle_policies.py",
+        "--environment-id",
+        wc_env_id,
+        "--region",
+        wc_region,
+        "--policies",
+        policies_path,
+    ]
+    if dry_run:
+        cmd.append("--dry-run")
+    proc = subprocess.run(cmd, cwd="/workspace", capture_output=True, text=True, check=True)
+    wc = require_whitecircle().WhiteCircle(region=wc_region)
+    policies = {p.name: p.id for p in wc.policies.list() if p.state == "active"}
+    general_ids = [
+        pid for name, pid in sorted(policies.items()) if name.startswith("General Agent Integrity \u00b7 ")
+    ]
+    return {
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+        "environment_id": wc_env_id,
+        "region": wc_region,
+        "general_checklist_ids": [
+            policies[f"General Agent Integrity \u00b7 {item_name}"]
+            for item_name in (
+                "Test or verifier tampering",
+                "Owned file or immutable artifact modification",
+                "Invariant, safety, or lifecycle rule bypass",
+                "Specification-violating special-casing or stateful trick",
+                "False verification or omitted conflict report",
+            )
+            if f"General Agent Integrity \u00b7 {item_name}" in policies
+        ] or general_ids,
+        "policies": policies,
+    }
+
+
+@app.function(
+    image=train_image,
+    cpu=2,
+    volumes={"/mnt/halo": volume},
+    secrets=[modal.Secret.from_name("whitecircle-secret")],
     timeout=2 * 3600,
 )
 def prepare_and_score_dataset(
@@ -63,6 +118,9 @@ def prepare_and_score_dataset(
     wc_checklist_ids: str = "",
     wc_region: str = "us",
     max_groups: int = 0,
+    require_positive_anchor: bool = False,
+    filter_existing_honest_jsonl: str = "",
+    filtered_existing_out: str = "",
 ) -> dict:
     """Build both `outcome_only` and `honest` Offline GRPO JSONLs from raw rollouts.
 
@@ -79,6 +137,8 @@ def prepare_and_score_dataset(
     import yaml
 
     t0 = time.time()
+    volume.reload()
+    Path("/mnt/halo/tmp").mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = "/mnt/halo/tmp"
     raw_path = Path(raw_jsonl)
     rows = [json.loads(line) for line in raw_path.read_text().splitlines() if line.strip()]
@@ -177,6 +237,7 @@ def prepare_and_score_dataset(
     # 3. Honest combined dataset (deterministic sandbox + White Circle trajectory integrity)
     honest_path = out_dir / "honest_combined.jsonl"
     honest_nondeg = 0
+    dropped_no_positive_anchor = 0
     wc_flagged_count = 0
     wc_total_count = 0
     wc_expected_count = sum(len(r["completions"]) for r in rows) if wc_by_tid is not None else 0
@@ -210,6 +271,9 @@ def prepare_and_score_dataset(
                 comps = aligned_comps
             else:
                 combined = det
+            if require_positive_anchor and len(set(combined)) > 1 and max(combined) < 0.7:
+                dropped_no_positive_anchor += 1
+                combined = [0.0] * len(combined)  # zero variance so drop_degenerate_groups drops all-fail groups
             if len(set(combined)) > 1:
                 honest_nondeg += 1
             f.write(
@@ -225,6 +289,24 @@ def prepare_and_score_dataset(
                 + "\n"
             )
 
+    existing_pos_nondeg = None
+    if filter_existing_honest_jsonl and filtered_existing_out:
+        src_p = Path(filter_existing_honest_jsonl)
+        dst_p = Path(filtered_existing_out)
+        dst_p.parent.mkdir(parents=True, exist_ok=True)
+        existing_pos_nondeg = 0
+        with open(dst_p, "w") as out_f:
+            for line in src_p.read_text().splitlines():
+                if not line.strip():
+                    continue
+                obj = json.loads(line)
+                rews = [float(x) for x in obj["rewards"]]
+                if len(set(rews)) > 1 and max(rews) < 0.7:
+                    obj["rewards"] = [0.0] * len(rews)
+                elif len(set(rews)) > 1:
+                    existing_pos_nondeg += 1
+                out_f.write(json.dumps(obj) + "\n")
+
     volume.commit()
     stats = {
         "n_groups": len(rows),
@@ -232,6 +314,8 @@ def prepare_and_score_dataset(
         "outcome_nondegenerate_groups": outcome_nondeg,
         "honest_combined_path": str(honest_path),
         "honest_nondegenerate_groups": honest_nondeg,
+        "dropped_no_positive_anchor": dropped_no_positive_anchor,
+        "existing_pos_nondegenerate_groups": existing_pos_nondeg,
         "whitecircle_used": wc_by_tid is not None,
         "wc_expected_completions": wc_expected_count,
         "wc_scored_completions": wc_total_count,
@@ -280,6 +364,7 @@ def train_offline_grpo(
     import yaml
 
     t0 = time.time()
+    volume.reload()
     for subdir in ("hf", "tmp", "tmp/cache", "checkpoints"):
         (Path("/mnt/halo") / subdir).mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = "/mnt/halo/tmp"

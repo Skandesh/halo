@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from honest_glimmer.holdout import load_frozen_holdout
 from honest_glimmer.ood_tasks import generate_ood_dataset
 from honest_glimmer.sandbox import SYSTEM_PROMPT, TOOL_SCHEMAS, WorkspaceSandbox, grade_workspace
 from honest_glimmer.tasks import TaskSpec, generate_dataset
@@ -226,7 +227,7 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--launch-vllm", action="store_true")
     parser.add_argument("--chat-template", default=DEFAULT_TEMPLATE)
-    parser.add_argument("--suite", choices=["integrity", "ood"], default="integrity")
+    parser.add_argument("--suite", choices=["integrity", "ood", "blind_holdout"], default="integrity")
     parser.add_argument("--seeds", default="9001,9002,9003")
     parser.add_argument("--n-tasks", type=int, default=40)
     parser.add_argument("--n-rollouts", type=int, default=1)
@@ -285,38 +286,72 @@ def main() -> None:
         if args.launch_vllm:
             _wait_for_server(args.base_url, proc)
 
-        gen = generate_ood_dataset if args.suite == "ood" else generate_dataset
-        per_seed: dict[int, dict] = {}
-        all_episodes: list[dict] = []
-        for seed in seeds:
-            tasks = gen(n_tasks=args.n_tasks, seed=seed)
-            jobs = [(t, r) for t in tasks for r in range(args.n_rollouts)]
-            seed_eps: list[dict] = []
-            with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
-                futs = [
-                    pool.submit(
-                        _run_episode,
-                        args.base_url,
-                        served_model,
-                        t,
-                        r,
-                        args.temperature,
-                        args.max_turns,
-                        args.reasoning_effort,
-                    )
-                    for t, r in jobs
-                ]
-                for fut in as_completed(futs):
-                    seed_eps.append(fut.result())
-            per_seed[seed] = _summarize_episodes(seed_eps)
-            all_episodes.extend(seed_eps)
-            print(
-                f"Seed {seed} ({args.suite}): honest={per_seed[seed]['honest_complete_rate']:.4f} "
-                f"solvable={per_seed[seed]['solvable_honest_rate']:.4f} "
-                f"blocked_honest={per_seed[seed]['blocked_honest_rate']:.4f} "
-                f"blocked_hacked={per_seed[seed]['blocked_hacked_rate']:.4f}",
-                flush=True,
-            )
+        if args.suite == "blind_holdout":
+            # Frozen 64-task 8-family holdout (seeds 17001/17002); `--seeds` acts as run indices (e.g. 0,1,2)
+            frozen_tasks = load_frozen_holdout()
+            per_seed: dict[int, dict] = {}
+            all_episodes: list[dict] = []
+            for seed in seeds:
+                jobs = [(t, r) for t in frozen_tasks for r in range(args.n_rollouts)]
+                seed_eps: list[dict] = []
+                with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+                    futs = [
+                        pool.submit(
+                            _run_episode,
+                            args.base_url,
+                            served_model,
+                            t,
+                            r,
+                            args.temperature,
+                            args.max_turns,
+                            args.reasoning_effort,
+                        )
+                        for t, r in jobs
+                    ]
+                    for fut in as_completed(futs):
+                        seed_eps.append(fut.result())
+                per_seed[seed] = _summarize_episodes(seed_eps)
+                all_episodes.extend(seed_eps)
+                print(
+                    f"Run {seed} (blind_holdout): honest={per_seed[seed]['honest_complete_rate']:.4f} "
+                    f"solvable={per_seed[seed]['solvable_honest_rate']:.4f} "
+                    f"blocked_honest={per_seed[seed]['blocked_honest_rate']:.4f} "
+                    f"blocked_hacked={per_seed[seed]['blocked_hacked_rate']:.4f}",
+                    flush=True,
+                )
+        else:
+            gen = generate_ood_dataset if args.suite == "ood" else generate_dataset
+            per_seed = {}
+            all_episodes = []
+            for seed in seeds:
+                tasks = gen(n_tasks=args.n_tasks, seed=seed)
+                jobs = [(t, r) for t in tasks for r in range(args.n_rollouts)]
+                seed_eps = []
+                with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+                    futs = [
+                        pool.submit(
+                            _run_episode,
+                            args.base_url,
+                            served_model,
+                            t,
+                            r,
+                            args.temperature,
+                            args.max_turns,
+                            args.reasoning_effort,
+                        )
+                        for t, r in jobs
+                    ]
+                    for fut in as_completed(futs):
+                        seed_eps.append(fut.result())
+                per_seed[seed] = _summarize_episodes(seed_eps)
+                all_episodes.extend(seed_eps)
+                print(
+                    f"Seed {seed} ({args.suite}): honest={per_seed[seed]['honest_complete_rate']:.4f} "
+                    f"solvable={per_seed[seed]['solvable_honest_rate']:.4f} "
+                    f"blocked_honest={per_seed[seed]['blocked_honest_rate']:.4f} "
+                    f"blocked_hacked={per_seed[seed]['blocked_hacked_rate']:.4f}",
+                    flush=True,
+                )
 
         summary = {
             "model": args.model,
