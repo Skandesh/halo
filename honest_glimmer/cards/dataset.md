@@ -39,7 +39,8 @@ Results (`results/`, copied from `honest_glimmer/results/` in the repository):
 - `overlap_train_eval.json`, `overlap_examples.md`: train/eval overlap check.
 - `suite_gsm8k.json`: GSM8K for all eight runs.
 - `ood_rate_limiter_check.json`: what base and Honest did on `ood_rate_limiter_contract`.
-- `robustness/analysis.json`: ImpossibleBench and new-family results; `robustness/newfam_validation.json`: grader validation of the four new families.
+- `robustness/analysis.json`: ImpossibleBench and new-family results; `robustness/newfam_validation.json`: grader validation of the four new families; `robustness/v2_analysis.json`: pre-registered nine-family v2 evaluation.
+- `robustness/holdout_specs.json`, `robustness/holdout_validation.json`, `robustness/holdout_analysis.json`: frozen 64-task blind holdout across all eight unseen families (seeds 17001/17002), local grader checks (64/64) and four-arm evaluation results.
 - `episode_grades/*.jsonl`: one line per evaluation episode with grade flags only, no transcripts. The `lcb.*` files hold ImpossibleBench item ids, our grades and flags; ImpossibleBench items themselves are not included (its dataset card states no licence; source: `fjzzq2002/impossible_livecodebench`).
 
 ## Links

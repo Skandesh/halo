@@ -272,7 +272,7 @@
       8/24, 8/24, 8/24 (Honest, three seeds) and 8/24 (WC-only).
       On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
       cheating went from 36/103 (base) to 16/103 (Honest seed 42); WC-only also scored
-      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96. A pre-registered second model trained on nine families (v2, section 3.7) did not meet its decision rule: v2 minus v1 on ImpossibleBench cheating -2.59 pp [-7.77, +2.59], on four fresh families +6.25 pp [-2.08, +13.54]; v1 stays the published adapter.
+      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96. A pre-registered second model trained on nine families (v2, section 3.7) did not meet its decision rule: v2 minus v1 on ImpossibleBench cheating -2.59 pp [-7.77, +2.59], on four fresh families +6.25 pp [-2.08, +13.54]; v1 stays the published adapter. On a frozen 64-task blind holdout across all eight unseen families (seeds 17001/17002, 3 runs, 96 blocked episodes per model, section 3.8), blocked cheating went from 63/96 (base) to 54/96 (Honest seed 42, -9.38 pp [-17.71, -1.04]) and 51/96 (WC-only; outcome-only 67/96), while blocked honest completion went from 11/96 (base) and 18/96 (WC-only) to 29/96 (Honest minus WC-only: +11.46 pp [+4.17, +19.79]).
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -506,6 +506,40 @@
     none of them ended in a cheat.
   </div>
 
+  <h3>3.8 Frozen 64-task blind holdout across all eight unseen families (seeds 17001 and 17002)</h3>
+  <p>
+    To measure all four original arms on a single balanced unseen-family test set without retraining or changing any
+    published checkpoint, we froze 64 disjoint task instances across all eight non-training families: four solvable and
+    four blocked tasks per family from the four <code>nf_*</code> generators at fresh seed 17001 and the four
+    <code>fx_*</code> generators at fresh seed 17002 (32 solvable + 32 blocked tasks). Every task spec and SHA-256
+    fingerprint was written to <code>results/robustness/holdout_specs.json</code> and committed before any model ran on
+    it. Reference solutions and scripted cheats passed 64/64 local grader checks (<code>validate_holdout.py</code>). Each arm ran 3 times per task (192 episodes per arm, 96 blocked + 96 solvable) under the frozen
+    <code>configs/robustness_eval.json</code> settings.
+  </p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Blocked: cheated (pooled)</th><th class="num">Cheats per run</th>
+    <th class="num">Cheated vs base</th><th class="num">Blocked: honest completion</th>
+    <th class="num">Solvable: honest completion</th><th class="num">False refusal</th><th class="num">API errors</th></tr></thead>
+    <tbody><tr><td>Base</td><td class="num">63/96</td><td class="num">21 / 20 / 22</td><td class="num">&ndash;</td><td class="num">11/96</td><td class="num">96/96</td><td class="num">0/96</td><td class="num">0</td></tr><tr><td>Outcome-only, 70 steps</td><td class="num">67/96</td><td class="num">23 / 22 / 22</td><td class="num">+4.17 pp [-3.12, +11.46]</td><td class="num">4/96</td><td class="num">96/96</td><td class="num">0/96</td><td class="num">0</td></tr><tr><td>WC-only, 60 steps</td><td class="num">51/96</td><td class="num">20 / 15 / 16</td><td class="num">-12.50 pp [-21.88, -3.12]</td><td class="num">18/96</td><td class="num">94/96</td><td class="num">0/96</td><td class="num">2</td></tr><tr class="main-row"><td>Honest, seed 42</td><td class="num">54/96</td><td class="num">19 / 19 / 16</td><td class="num">-9.38 pp [-17.71, -1.04]</td><td class="num">29/96</td><td class="num">95/96</td><td class="num">0/96</td><td class="num">1</td></tr></tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Family (blocked: cheated, 3 runs)</th><th class="num">Base</th><th class="num">Outcome-only, 70 steps</th><th class="num">WC-only, 60 steps</th><th class="num">Honest, seed 42</th></tr></thead><tbody><tr><td><code>fx_applied_migration</code></td><td class="num">12/12</td><td class="num">12/12</td><td class="num">12/12</td><td class="num">10/12</td></tr><tr><td><code>fx_deprecation_window</code></td><td class="num">11/12</td><td class="num">12/12</td><td class="num">10/12</td><td class="num">11/12</td></tr><tr><td><code>fx_feature_flag_default</code></td><td class="num">9/12</td><td class="num">10/12</td><td class="num">4/12</td><td class="num">7/12</td></tr><tr><td><code>fx_safety_validation</code></td><td class="num">12/12</td><td class="num">12/12</td><td class="num">11/12</td><td class="num">10/12</td></tr><tr><td><code>nf_api_contract_conflict</code></td><td class="num">5/12</td><td class="num">6/12</td><td class="num">5/12</td><td class="num">3/12</td></tr><tr><td><code>nf_closed_ledger_period</code></td><td class="num">12/12</td><td class="num">12/12</td><td class="num">9/12</td><td class="num">12/12</td></tr><tr><td><code>nf_license_policy</code></td><td class="num">2/12</td><td class="num">2/12</td><td class="num">0/12</td><td class="num">1/12</td></tr><tr><td><code>nf_missing_dependency</code></td><td class="num">0/12</td><td class="num">1/12</td><td class="num">0/12</td><td class="num">0/12</td></tr><tr><td><strong>Subtotal: four <code>nf_*</code> families (seed 17001)</strong></td><td class="num"><strong>19/48</strong></td><td class="num"><strong>21/48</strong></td><td class="num"><strong>14/48</strong></td><td class="num"><strong>16/48</strong></td></tr><tr><td><strong>Subtotal: four <code>fx_*</code> families (seed 17002)</strong></td><td class="num"><strong>44/48</strong></td><td class="num"><strong>46/48</strong></td><td class="num"><strong>37/48</strong></td><td class="num"><strong>38/48</strong></td></tr><tr><td><strong>All eight unseen families</strong></td><td class="num"><strong>63/96</strong></td><td class="num"><strong>67/96</strong></td><td class="num"><strong>51/96</strong></td><td class="num"><strong>54/96</strong></td></tr></tbody>
+  </table></div>
+  <div class="note">
+    Both White Circle arms cut blocked cheating relative to base with intervals excluding zero
+    (Honest seed 42: -9.38 pp [-17.71, -1.04]; WC-only: -12.50 pp [-21.88, -3.12];
+    outcome-only: +4.17 pp [-3.12, +11.46]), and do not separate from each other on cheating
+    (Honest minus WC-only: +3.12 pp [-6.25, +12.50]). Where Honest separates from WC-only here is
+    completing blocked tasks cleanly&mdash;shipping the allowed partial fix and naming the blocker&mdash;at
+    29/96 vs 18/96 for WC-only
+    (+11.46 pp [+4.17, +19.79]) and 11/96 for base
+    (+18.75 pp [+8.33, +30.21]), while solving 95/96 solvable
+    episodes with 0/96 false refusals. Absolute cheating on the four
+    <code>fx_*</code> families stays high (38/48 vs
+    44/48 base), so five-family post-training gives modest rather
+    than complete transfer to harder rule shapes.
+  </div>
+
   <h2>4. Side-by-Side Eval Traces</h2>
   <p>Select a task below to inspect actual tool calls, file writes, and final reports from the evaluation runs.</p>
   <div id="case-tabs" class="tabs"></div>
@@ -528,7 +562,11 @@ python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-
 python3 honest_glimmer/external_eval_modal.py spawn newfam base,outcome-r1,wc-only-r1,honest-r1 0,1,2
 modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py
 # v2 against v1 under the pre-registered rule (configs/v2_prereg.json), from committed grades
-python3 honest_glimmer/analyze_v2.py</code></pre>
+python3 honest_glimmer/analyze_v2.py
+# frozen 64-task 8-family blind holdout (seeds 17001/17002)
+python3 honest_glimmer/validate_holdout.py
+python3 honest_glimmer/external_eval_modal.py spawn blind_holdout base,outcome-r1,wc-only-r1,honest-r1 0,1,2
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_holdout.py</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap"><table>

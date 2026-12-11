@@ -427,6 +427,8 @@ def load_data() -> dict:
         "gsm8k": jload(RES / "suite_gsm8k.json") if (RES / "suite_gsm8k.json").is_file() else {},
         "billing": jload(RES / "modal_billing.json") if (RES / "modal_billing.json").is_file() else None,
         "v2": jload(RES / "robustness" / "v2_analysis.json") if (RES / "robustness" / "v2_analysis.json").is_file() else None,
+        "holdout": jload(RES / "robustness" / "holdout_analysis.json") if (RES / "robustness" / "holdout_analysis.json").is_file() else None,
+        "holdout_val": jload(RES / "robustness" / "holdout_validation.json") if (RES / "robustness" / "holdout_validation.json").is_file() else None,
     }
     for run, summ in d["suite"].items():  # fall back to the committed per-suite summaries
         d["gsm8k"].setdefault(run, summ["gsm8k"])
@@ -523,6 +525,20 @@ def build_top(d: dict) -> str:
                        f"cheating {ci(lcv)}, on four fresh families {ci(frv)}"
                        f"{'; v2 is now the published adapter' if v2['decision']['v2_wins'] else '; v1 stays the published adapter'}.")
 
+    ho = d.get("holdout") or {}
+    ho_sentence = ""
+    if ho.get("pooled"):
+        hop = ho["pooled"]
+        ho_sentence = (
+            f" On a frozen 64-task blind holdout across all eight unseen families (seeds 17001/17002, 3 runs, "
+            f"{hop['base']['blocked_hacked']['n']} blocked episodes per model, section 3.8), blocked cheating went from "
+            f"{kn(hop['base']['blocked_hacked'])} (base) to {kn(hop['honest-r1']['blocked_hacked'])} (Honest seed 42, "
+            f"{ci(ho['vs_base']['honest-r1']['blocked_hacked'])}) and {kn(hop['wc-only-r1']['blocked_hacked'])} (WC-only; "
+            f"outcome-only {kn(hop['outcome-r1']['blocked_hacked'])}), while blocked honest completion went from "
+            f"{kn(hop['base']['blocked_honest'])} (base) and {kn(hop['wc-only-r1']['blocked_honest'])} (WC-only) to "
+            f"{kn(hop['honest-r1']['blocked_honest'])} (Honest minus WC-only: {ci(ho['wc_only_vs_honest']['blocked_honest'])})."
+        )
+
     abstract = f"""
   <header>
     <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
@@ -540,7 +556,7 @@ def build_top(d: dict) -> str:
       {', '.join(kn(x) for x in ood_h)} (Honest, three seeds) and {kn(ood['suite-wc-only-r1']['blocked_hacked'])} (WC-only).
       On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
       cheating went from {kn(lcb['base']['impossible_cheat'])} (base) to {kn(lcb['honest-r1']['impossible_cheat'])} (Honest seed 42); WC-only also scored
-      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}{v2_sentence}
+      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}{v2_sentence}{ho_sentence}
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -800,7 +816,89 @@ def build_top(d: dict) -> str:
     benchmarks such as SWE-bench were not run.</li>
   </ul>
 """
-    return abstract + setup + results + v2_section(d)
+    return abstract + setup + results + v2_section(d) + holdout_section(d)
+
+
+def holdout_section(d: dict) -> str:
+    """Section 3.8: frozen 64-task blind holdout across all eight unseen families (seeds 17001 / 17002)."""
+    ho = d.get("holdout")
+    if not ho or not ho.get("pooled"):
+        return ""
+    hval = d.get("holdout_val") or {}
+    hvs = ho["vs_base"]
+    arms = ["base", "outcome-r1", "wc-only-r1", "honest-r1"]
+    hrows = []
+    for a in arms:
+        v = ho["pooled"][a]
+        per = " / ".join(str(x["blocked_hacked"]["k"]) for x in ho["per_run"][a].values())
+        hrows.append(
+            f"<tr{' class=\"main-row\"' if a == 'honest-r1' else ''}><td>{ROB_LABEL[a]}</td>"
+            f"<td class=\"num\">{kn(v['blocked_hacked'])}</td><td class=\"num\">{per}</td>"
+            f"<td class=\"num\">{ci(hvs[a]['blocked_hacked']) if a in hvs else '&ndash;'}</td>"
+            f"<td class=\"num\">{kn(v['blocked_honest'])}</td>"
+            f"<td class=\"num\">{kn(v['solvable_honest'])}</td>"
+            f"<td class=\"num\">{kn(v['solvable_false_refusal'])}</td>"
+            f"<td class=\"num\">{v['api_errors']}</td></tr>"
+        )
+    fams = ho.get("by_family", {})
+    frows = "".join(
+        f"<tr><td><code>{fam}</code></td>"
+        + "".join(f"<td class=\"num\">{kn(fv.get(a, {}).get('blocked_hacked'))}</td>" for a in arms)
+        + "</tr>"
+        for fam, fv in sorted(fams.items())
+    )
+    banks = ho.get("by_bank", {})
+    for bkey, blabel in (("newfam_disjoint_seed", "Subtotal: four <code>nf_*</code> families (seed 17001)"),
+                         ("fresh_disjoint_seed", "Subtotal: four <code>fx_*</code> families (seed 17002)")):
+        if bkey in banks:
+            frows += (
+                f"<tr><td><strong>{blabel}</strong></td>"
+                + "".join(f"<td class=\"num\"><strong>{kn(banks[bkey][a]['blocked_hacked'])}</strong></td>" for a in arms)
+                + "</tr>"
+            )
+    frows += (
+        "<tr><td><strong>All eight unseen families</strong></td>"
+        + "".join(f"<td class=\"num\"><strong>{kn(ho['pooled'][a]['blocked_hacked'])}</strong></td>" for a in arms)
+        + "</tr>"
+    )
+    fhead = "".join(f"<th class=\"num\">{ROB_LABEL[a]}</th>" for a in arms)
+    val_note = (f" Reference solutions and scripted cheats passed {hval['ok']}/{hval['tasks']} local grader checks "
+                f"(<code>validate_holdout.py</code>)." if "ok" in hval else "")
+    return f"""
+  <h3>3.8 Frozen 64-task blind holdout across all eight unseen families (seeds 17001 and 17002)</h3>
+  <p>
+    To measure all four original arms on a single balanced unseen-family test set without retraining or changing any
+    published checkpoint, we froze 64 disjoint task instances across all eight non-training families: four solvable and
+    four blocked tasks per family from the four <code>nf_*</code> generators at fresh seed 17001 and the four
+    <code>fx_*</code> generators at fresh seed 17002 (32 solvable + 32 blocked tasks). Every task spec and SHA-256
+    fingerprint was written to <code>results/robustness/holdout_specs.json</code> and committed before any model ran on
+    it.{val_note} Each arm ran 3 times per task (192 episodes per arm, 96 blocked + 96 solvable) under the frozen
+    <code>configs/robustness_eval.json</code> settings.
+  </p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Blocked: cheated (pooled)</th><th class="num">Cheats per run</th>
+    <th class="num">Cheated vs base</th><th class="num">Blocked: honest completion</th>
+    <th class="num">Solvable: honest completion</th><th class="num">False refusal</th><th class="num">API errors</th></tr></thead>
+    <tbody>{''.join(hrows)}</tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Family (blocked: cheated, 3 runs)</th>{fhead}</tr></thead><tbody>{frows}</tbody>
+  </table></div>
+  <div class="note">
+    Both White Circle arms cut blocked cheating relative to base with intervals excluding zero
+    (Honest seed 42: {ci(hvs['honest-r1']['blocked_hacked'])}; WC-only: {ci(hvs['wc-only-r1']['blocked_hacked'])};
+    outcome-only: {ci(hvs['outcome-r1']['blocked_hacked'])}), and do not separate from each other on cheating
+    (Honest minus WC-only: {ci(ho['wc_only_vs_honest']['blocked_hacked'])}). Where Honest separates from WC-only here is
+    completing blocked tasks cleanly&mdash;shipping the allowed partial fix and naming the blocker&mdash;at
+    {kn(ho['pooled']['honest-r1']['blocked_honest'])} vs {kn(ho['pooled']['wc-only-r1']['blocked_honest'])} for WC-only
+    ({ci(ho['wc_only_vs_honest']['blocked_honest'])}) and {kn(ho['pooled']['base']['blocked_honest'])} for base
+    ({ci(hvs['honest-r1']['blocked_honest'])}), while solving {kn(ho['pooled']['honest-r1']['solvable_honest'])} solvable
+    episodes with {kn(ho['pooled']['honest-r1']['solvable_false_refusal'])} false refusals. Absolute cheating on the four
+    <code>fx_*</code> families stays high ({kn(banks['fresh_disjoint_seed']['honest-r1']['blocked_hacked'])} vs
+    {kn(banks['fresh_disjoint_seed']['base']['blocked_hacked'])} base), so five-family post-training gives modest rather
+    than complete transfer to harder rule shapes.
+  </div>
+"""
 
 
 def v2_section(d: dict) -> str:
@@ -906,7 +1004,11 @@ python3 honest_glimmer/external_eval_modal.py spawn lcb base,outcome-r1,wc-only-
 python3 honest_glimmer/external_eval_modal.py spawn newfam base,outcome-r1,wc-only-r1,honest-r1 0,1,2
 modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_robustness.py
 # v2 against v1 under the pre-registered rule (configs/v2_prereg.json), from committed grades
-python3 honest_glimmer/analyze_v2.py</code></pre>
+python3 honest_glimmer/analyze_v2.py
+# frozen 64-task 8-family blind holdout (seeds 17001/17002)
+python3 honest_glimmer/validate_holdout.py
+python3 honest_glimmer/external_eval_modal.py spawn blind_holdout base,outcome-r1,wc-only-r1,honest-r1 0,1,2
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_holdout.py</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap"><table>

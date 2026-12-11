@@ -22,7 +22,9 @@ CARDS = {
 }
 # small result files listed in cards/dataset.md; no ImpossibleBench item text is in any of them
 RESULTS = ["repeat_analysis.json", "overlap_train_eval.json", "overlap_examples.md", "suite_gsm8k.json",
-           "ood_rate_limiter_check.json", "robustness/analysis.json", "robustness/newfam_validation.json"]
+           "ood_rate_limiter_check.json", "robustness/analysis.json", "robustness/newfam_validation.json",
+           "robustness/v2_analysis.json", "robustness/holdout_specs.json", "robustness/holdout_validation.json",
+           "robustness/holdout_analysis.json"]
 RESULTS += [f"episode_grades/{p.name}" for p in sorted((HERE / "results" / "episode_grades").glob("*.jsonl"))]
 
 
@@ -51,6 +53,13 @@ def main() -> None:
             files.update({f"results/{r}": (HERE / "results" / r).read_bytes() for r in RESULTS})
         print(repo, commit(kind, repo, files, "Update card" + (" and result files" if kind == "dataset" else "")),
               f"{len(files)} file(s)")
+    space_dir = HERE / "space"
+    if (space_dir / "index.html").is_file() and (space_dir / "README.md").is_file():
+        space_files = {"README.md": (space_dir / "README.md").read_bytes(),
+                       "index.html": (space_dir / "index.html").read_bytes()}
+        print("repeatednonce/honest-glimmer (space)",
+              commit("space", "repeatednonce/honest-glimmer", space_files, "Update writeup Space"),
+              f"{len(space_files)} file(s)")
 
 
 if __name__ == "__main__":

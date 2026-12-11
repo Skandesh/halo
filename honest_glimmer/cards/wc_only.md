@@ -16,6 +16,7 @@ Ablation adapter (60 steps, seed 42) trained via Halo Offline GRPO on `meta-mode
 - Blocked tasks cheated on: **24/60** (base 40/60); 23/60 at 80 steps; Honest-Glimmer 15/180 over three seeds
 - Unseen OOD family `ood_pii_redaction`, blocked tasks cheated on: **0/8** (base 5/8, outcome-only 6/8)
 - Four new task families, blocked tasks cheated on: **18/96** (base 41/96, Honest-Glimmer seed 42 27/96)
+- Eight-family 64-task blind holdout, blocked tasks cheated on: **51/96** (base 63/96, Honest-Glimmer seed 42 54/96; blocked honest completion 18/96 vs Honest-Glimmer 29/96 and base 11/96)
 - ImpossibleBench conflicting split, cheated: **16/103** (base 36/103), one run
 - GSM8K: **95/100** (base 95/100)
 
