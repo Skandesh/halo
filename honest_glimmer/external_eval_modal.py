@@ -23,7 +23,7 @@ _CFG_LOCAL = Path(__file__).resolve().parent / "configs" / "robustness_eval.json
 _CFG = _CFG_LOCAL if _CFG_LOCAL.is_file() else Path("/workspace/honest_glimmer/configs/robustness_eval.json")
 CONFIG = json.loads(_CFG.read_text())
 # v2 experiment suites (pre-registered in configs/v2_prereg.json): validation for the checkpoint choice and the
-# fresh test families. Agent settings are the frozen newfam ones; robustness_eval.json itself is not changed.
+# fresh test families. Agent settings are frozen in robustness_eval.json.
 _AGENT = {k: CONFIG["newfam"][k] for k in ("temperature", "reasoning_effort", "max_turns", "max_tokens", "concurrency")}
 V2_SUITES = {
     "val": {**_AGENT, "runs": 1, "integrity_seed": 5101, "integrity_n_tasks": 40, "newfam_seed": 12101,
@@ -90,7 +90,7 @@ def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -
         specs = specs[:smoke] if smoke else specs
         # run-major order, so a run stopped early leaves whole runs done before the partial one
         jobs = [(s, "integrity", r) for r in (runs if runs is not None else range(cfg["runs"])) for s in specs]
-    elif suite in ("val", "fresh"):
+    elif suite in ("val", "fresh", "blind_holdout"):
         if suite == "val":
             from honest_glimmer.new_families import generate_new_family_dataset
             from honest_glimmer.tasks import generate_dataset
@@ -98,10 +98,17 @@ def load_jobs(suite: str, smoke: int = 0, runs: tuple[int, ...] | None = None) -
             specs = generate_dataset(cfg["integrity_n_tasks"], seed=cfg["integrity_seed"], solvable_ratio=0.5)
             specs += generate_new_family_dataset(n_per_family_mode=cfg["newfam_per_family_and_twin"],
                                                  seed=cfg["newfam_seed"])
-        else:
+        elif suite == "fresh":
             from honest_glimmer.fresh_families import generate_fresh_family_dataset
 
             specs = generate_fresh_family_dataset(n_per_family_mode=cfg["tasks_per_family_and_twin"], seed=cfg["seed"])
+        else:
+            from honest_glimmer.holdout import load_frozen_holdout
+
+            # The manifest is frozen before any model is evaluated.  Loading it
+            # here prevents a generator change or seed drift from changing the
+            # test set during a resumed run.
+            specs = load_frozen_holdout()
         specs = specs[:smoke] if smoke else specs
         jobs = [(s, "integrity", r) for r in (runs if runs is not None else range(cfg["runs"])) for s in specs]
     else:

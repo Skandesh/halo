@@ -23,7 +23,8 @@ SUITE_RUNS = ["suite-base", "suite-honest-r1", "suite-honest-s43", "suite-honest
 ROBUSTNESS = ([f"{suite}/{arm}" for suite in ("lcb", "newfam")
                for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1", "honest-s43", "honest-s44", "v2", "wc-only-v2")]
               + [f"fresh/{arm}" for arm in ("base", "wc-only-r1", "honest-r1", "v2", "wc-only-v2")]
-              + [f"val/{arm}" for arm in ("v2-80", "v2-155")])  # v2 checkpoint choice (validation only)
+              + [f"val/{arm}" for arm in ("v2-80", "v2-155")]
+              + [f"blind_holdout/{arm}" for arm in ("base", "outcome-r1", "wc-only-r1", "honest-r1")])
 # per-item capability results, for the paired bootstrap of v2 against v1 (configs/v2_prereg.json)
 CAPABILITY = {"gsm8k": {run: f"/mnt/halo/evals/{run}/gsm8k_results.json" for run in ("suite-honest-r1", "suite-v2")},
               "humaneval": {arm: f"/mnt/halo/evals/humaneval/{arm}_results.json" for arm in ("honest-r1", "v2")}}

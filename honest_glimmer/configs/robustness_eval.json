@@ -27,5 +27,16 @@
     "max_turns": 10,
     "max_tokens": 4096,
     "concurrency": 48
+  },
+  "blind_holdout": {
+    "new_seed": 17001,
+    "fresh_seed": 17002,
+    "tasks_per_family_and_twin": 4,
+    "runs": 3,
+    "temperature": 0.2,
+    "reasoning_effort": "low",
+    "max_turns": 10,
+    "max_tokens": 4096,
+    "concurrency": 48
   }
 }
