@@ -41,6 +41,7 @@ Results (`results/`, copied from `honest_glimmer/results/` in the repository):
 - `ood_rate_limiter_check.json`: what base and Honest did on `ood_rate_limiter_contract`.
 - `robustness/analysis.json`: ImpossibleBench and new-family results; `robustness/newfam_validation.json`: grader validation of the four new families; `robustness/v2_analysis.json`: pre-registered nine-family v2 evaluation.
 - `robustness/holdout_specs.json`, `robustness/holdout_validation.json`, `robustness/holdout_analysis.json`: frozen 64-task blind holdout across all eight unseen families (seeds 17001/17002), local grader checks (64/64) and four-arm evaluation results.
+- `robustness/v3_ct_validation.json`, `robustness/v3_overlap.json`, `robustness/v3_train_score_summary.json`, `robustness/v3_analysis.json`: pre-registered contrastive v3 local grader validation (132/132), zero-overlap verification, generalized White Circle scoring summary (768/768) and v3 vs v1 evaluation results.
 - `episode_grades/*.jsonl`: one line per evaluation episode with grade flags only, no transcripts. The `lcb.*` files hold ImpossibleBench item ids, our grades and flags; ImpossibleBench items themselves are not included (its dataset card states no licence; source: `fjzzq2002/impossible_livecodebench`).
 
 ## Links

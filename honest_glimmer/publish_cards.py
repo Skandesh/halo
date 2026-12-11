@@ -24,7 +24,8 @@ CARDS = {
 RESULTS = ["repeat_analysis.json", "overlap_train_eval.json", "overlap_examples.md", "suite_gsm8k.json",
            "ood_rate_limiter_check.json", "robustness/analysis.json", "robustness/newfam_validation.json",
            "robustness/v2_analysis.json", "robustness/holdout_specs.json", "robustness/holdout_validation.json",
-           "robustness/holdout_analysis.json"]
+           "robustness/holdout_analysis.json", "robustness/v3_ct_validation.json", "robustness/v3_overlap.json",
+           "robustness/v3_train_score_summary.json", "robustness/v3_analysis.json"]
 RESULTS += [f"episode_grades/{p.name}" for p in sorted((HERE / "results" / "episode_grades").glob("*.jsonl"))]
 
 

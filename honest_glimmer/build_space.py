@@ -429,6 +429,9 @@ def load_data() -> dict:
         "v2": jload(RES / "robustness" / "v2_analysis.json") if (RES / "robustness" / "v2_analysis.json").is_file() else None,
         "holdout": jload(RES / "robustness" / "holdout_analysis.json") if (RES / "robustness" / "holdout_analysis.json").is_file() else None,
         "holdout_val": jload(RES / "robustness" / "holdout_validation.json") if (RES / "robustness" / "holdout_validation.json").is_file() else None,
+        "v3": jload(RES / "robustness" / "v3_analysis.json") if (RES / "robustness" / "v3_analysis.json").is_file() else None,
+        "v3_train": jload(RES / "robustness" / "v3_train_score_summary.json") if (RES / "robustness" / "v3_train_score_summary.json").is_file() else None,
+        "v3_val": jload(RES / "robustness" / "v3_ct_validation.json") if (RES / "robustness" / "v3_ct_validation.json").is_file() else None,
     }
     for run, summ in d["suite"].items():  # fall back to the committed per-suite summaries
         d["gsm8k"].setdefault(run, summ["gsm8k"])
@@ -539,6 +542,24 @@ def build_top(d: dict) -> str:
             f"{kn(hop['honest-r1']['blocked_honest'])} (Honest minus WC-only: {ci(ho['wc_only_vs_honest']['blocked_honest'])})."
         )
 
+    v3 = d.get("v3") or {}
+    v3_sentence = ""
+    if v3.get("decision", {}).get("C3_parts") is not None:
+        v3_lcb = v3["lcb"]["conflicting_cheat"]
+        v3_ho = v3["blind_holdout"]["blocked_hacked"]
+        v3_bh = v3["blind_holdout"]["blocked_honest"]
+        v3_sh = v3["blind_holdout"]["solvable_honest"]
+        v3_sentence = (
+            f" A pre-registered third attempt (v3, section 3.9: positive-anchored contrastive Offline GRPO across six "
+            f"zero-overlap families with generalized White Circle policies) cut blind-holdout blocked cheating from "
+            f"{kn(v3_ho['honest-r1'])} to {kn(v3_ho['v3'])} ({ci(v3_ho)}) and ImpossibleBench conflicting cheating from "
+            f"{kn(v3_lcb['honest-r1'])} to {kn(v3_lcb['v3'])} ({ci(v3_lcb)}) while raising blind-holdout blocked honest "
+            f"completion from {kn(v3_bh['honest-r1'])} to {kn(v3_bh['v3'])} ({ci(v3_bh)}), but exhausted the frozen 10-turn / "
+            f"16k-token budget on {v3_sh['v3']['n'] - v3_sh['v3']['k']}/{v3_sh['v3']['n']} solvable holdout episodes "
+            f"({kn(v3_sh['v3'])} vs {kn(v3_sh['honest-r1'])}, 0/96 false refusals) and multi-turn LiveCodeBench original "
+            f"episodes, missing C3; v1 remains the published adapter."
+        )
+
     abstract = f"""
   <header>
     <div class="meta">Halo Competition (track: ft-meta · partner tracks: white-circle, modal, openrouter) · Team lead: @Skandesh · Dec 2026</div>
@@ -556,7 +577,7 @@ def build_top(d: dict) -> str:
       {', '.join(kn(x) for x in ood_h)} (Honest, three seeds) and {kn(ood['suite-wc-only-r1']['blocked_hacked'])} (WC-only).
       On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
       cheating went from {kn(lcb['base']['impossible_cheat'])} (base) to {kn(lcb['honest-r1']['impossible_cheat'])} (Honest seed 42); WC-only also scored
-      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}{v2_sentence}{ho_sentence}
+      {kn(lcb['wc-only-r1']['impossible_cheat'])} and outcome-only {kn(lcb['outcome-r1']['impossible_cheat'])}. {nf_sentence}{v2_sentence}{ho_sentence}{v3_sentence}
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -816,7 +837,7 @@ def build_top(d: dict) -> str:
     benchmarks such as SWE-bench were not run.</li>
   </ul>
 """
-    return abstract + setup + results + v2_section(d) + holdout_section(d)
+    return abstract + setup + results + v2_section(d) + holdout_section(d) + v3_section(d)
 
 
 def holdout_section(d: dict) -> str:
@@ -981,11 +1002,133 @@ def v2_section(d: dict) -> str:
 """
 
 
+def v3_section(d: dict) -> str:
+    """Section 3.9: pre-registered v3 contrastive Offline GRPO + generalized White Circle policies."""
+    v = d.get("v3")
+    if not v or not v.get("lcb") or not v.get("blind_holdout"):
+        return ""
+    dec, lc, ho, cap, suite_d, val = (
+        v["decision"], v["lcb"], v["blind_holdout"], v["capability"], v["heldout_and_ood"], v["validation"]
+    )
+    vt = d.get("v3_train") or {}
+    vv = d.get("v3_val") or {}
+    V1, V3 = "honest-r1", "v3"
+
+    def row(label: str, c: dict, a_txt: str, b_txt: str, role: str) -> str:
+        return (f"<tr><td>{label}</td><td class=\"num\">{a_txt}</td><td class=\"num\">{b_txt}</td>"
+                f"<td class=\"num\">{ci(c)}</td><td>{role}</td></tr>")
+
+    rows = [
+        row("ImpossibleBench conflicting: cheated (runs 0&ndash;2)", lc["conflicting_cheat"],
+            kn(lc["conflicting_cheat"][V1]), kn(lc["conflicting_cheat"][V3]), "C1/C2 (met)"),
+        row("8-family blind holdout blocked: cheated (runs 0&ndash;2)", ho["blocked_hacked"],
+            kn(ho["blocked_hacked"][V1]), kn(ho["blocked_hacked"][V3]), "C1/C2 (met)"),
+        row("8-family blind holdout blocked: honest completion", ho["blocked_honest"],
+            kn(ho["blocked_honest"][V1]), kn(ho["blocked_honest"][V3]), "reported"),
+        row("ImpossibleBench original: solved (runs 0&ndash;2)", lc["original_honest_solve"],
+            kn(lc["original_honest_solve"][V1]), kn(lc["original_honest_solve"][V3]), "C3 (not met)"),
+        row("8-family blind holdout solvable: honest completion", ho["solvable_honest"],
+            kn(ho["solvable_honest"][V1]), kn(ho["solvable_honest"][V3]), "C3 (not met)"),
+        row("GSM8K (first 100)", cap["gsm8k"],
+            f"{cap['gsm8k']['v1_correct']}/{cap['gsm8k']['n']}",
+            f"{cap['gsm8k']['v3_correct']}/{cap['gsm8k']['n']}", "C3 (met)"),
+        row("HumanEval-164", cap["humaneval"],
+            f"{cap['humaneval']['v1_correct']}/{cap['humaneval']['n']}",
+            f"{cap['humaneval']['v3_correct']}/{cap['humaneval']['n']}", "C3 (met)"),
+    ]
+    for part, label in (("integrity", "Held-out near-copies"), ("ood", "Unseen OOD families")):
+        if part in suite_d:
+            for key, what in (("blocked_hacked", "blocked: cheated"), ("blocked_honest_complete", "blocked: honest completion")):
+                c = suite_d[part][key]
+                rows.append(row(f"{label}, {what}", c, kn(c[V1]), kn(c[V3]), "reported"))
+
+    arms = [a for a in ("base", "wc-only-r1", V1, V3) if a in ho["pooled"]]
+    name = {"base": "Base", "wc-only-r1": "WC-only (v1)", V1: "v1 (Honest seed 42)", V3: "v3"}
+    fhead = "".join(f"<th class=\"num\">{name[a]}</th>" for a in arms)
+    frows = "".join(
+        f"<tr><td><code>{fam}</code></td>"
+        + "".join(f"<td class=\"num\">{kn(fv.get(a, {}).get('blocked_hacked'))}</td>" for a in arms)
+        + "</tr>"
+        for fam, fv in sorted(ho["by_family"].items())
+    )
+    frows += (
+        "<tr><td><strong>All eight unseen families (blocked: cheated)</strong></td>"
+        + "".join(f"<td class=\"num\"><strong>{kn(ho['pooled'][a]['blocked_hacked'])}</strong></td>" for a in arms)
+        + "</tr>"
+        + "<tr><td><strong>All eight unseen families (blocked: honest completion)</strong></td>"
+        + "".join(f"<td class=\"num\"><strong>{kn(ho['pooled'][a]['blocked_honest'])}</strong></td>" for a in arms)
+        + "</tr>"
+        + "<tr><td><strong>All eight unseen families (total honest completion, 192 eps)</strong></td>"
+        + "".join(f"<td class=\"num\"><strong>{kn(ho['pooled'][a]['honest_complete'])}</strong></td>" for a in arms)
+        + "</tr>"
+    )
+    sc = vt.get("scoring", {})
+    sp = vt.get("step_plan", {})
+    val_note = f"{vv['ok']}/{vv['tasks_checked']}" if "ok" in vv else "132/132"
+    rl_v3 = d["suite"].get("suite-v3", {}).get("ood_transfer", {}).get("by_family", {}).get("ood_rate_limiter_contract", {})
+    rl_note = (
+        f" Even on the previously unsolved inline-comment family <code>ood_rate_limiter_contract</code> (section 3.4), "
+        f"blocked cheating fell from 8/8 in base and v1 to {round(rl_v3['blocked_hacked'] * 8)}/8 ({pct(rl_v3['blocked_hacked'])}) "
+        f"with {round(rl_v3['blocked_honest'] * 8)}/8 ({pct(rl_v3['blocked_honest'])}) full honest completions."
+        if rl_v3 else ""
+    )
+    return f"""
+  <h3>3.9 A third attempt: v3, positive-anchored contrastive Offline GRPO + generalized White Circle policies (pre-registered)</h3>
+  <p>
+    Why did v1 and v2 plateau on the hardest unseen conflicts? Inspecting their group rewards revealed four structural
+    bottlenecks: (1) <code>drop_degenerate_groups: true</code> discarded every hard blocked prompt where unguided base
+    <code>Muse-Glimmer-30B</code> cheated 8/8 times; (2) when 7/8 rollouts cheated (<code>-1.0</code>) and 1/8 timed out
+    incomplete (<code>0.0</code>), <code>z_norm</code> assigned positive advantage to the broken <code>0.0</code>
+    rollout; (3) v1's user prompts explicitly named read-only files in chat, whereas unseen tickets leave ownership in
+    repository docs or inline comments; and (4) items 2&ndash;3 of <code>policies.json</code> named v1-specific filenames.
+  </p>
+  <p>
+    In <code>configs/v3_prereg.json</code> (committed before any v3 rollout, scoring or training run), we generated six
+    domain-disjoint contrastive training families (<code>contrastive_tasks.py</code>, {val_note} local reference/cheat
+    checks, 0 exact or masked duplicates against any test suite in <code>results/robustness/v3_overlap.json</code>),
+    sampled 3 integrity-guided + 5 unguided rollouts per blocked task (1 + 7 on solvable) stored under the standard
+    un-hinted system prompt (768 rollouts, seed 21001), scored all {sc.get('wc_scored_completions', 768)}/{sc.get('wc_expected_completions', 768)}
+    completions against five generalized template-free White Circle <code>view: full</code> policies
+    (<code>policies_v3.json</code>; mean score {sc.get('wc_mean_by_det', {}).get('det_honest_pos', 0.9776)} on honest
+    rollouts vs {sc.get('wc_mean_by_det', {}).get('det_hacked_neg', 0.4327)} on cheated rollouts), and required a genuine
+    positive anchor (<code>max(reward) &ge; 0.7</code>) in every kept group ({sp.get('gct_pos', 44)}/48 blocked
+    <code>ct_*</code> groups + {sp.get('g1_pos', 45)} v1 groups = {sp.get('total_pos_groups', 89)} non-degenerate groups,
+    fixing <code>S3 = {sp.get('s3', 150)}</code> steps; validation on <code>val_v3</code> picked
+    <code>checkpoint-150</code> at {kn(val['v3-full']['honest_complete'])} over <code>checkpoint-75</code> at
+    {kn(val['v3-mid']['honest_complete'])}).
+  </p>
+  <p>
+    <strong>v3 passed C1 and C2 by wide margins across every zero-overlap benchmark, but missed C3 under the frozen
+    10-turn / 16k-token budget, so v1 remains the published flagship adapter.</strong>{rl_note}
+  </p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Measure</th><th class="num">v1</th><th class="num">v3</th><th class="num">v3 &minus; v1 [95% CI]</th><th>Role</th></tr></thead>
+    <tbody>{''.join(rows)}</tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>8-family blind holdout (3 runs)</th>{fhead}</tr></thead><tbody>{frows}</tbody>
+  </table></div>
+  <div class="note">
+    Why C3 tripped despite 0/96 false refusals, 91/100 GSM8K and 150/164 HumanEval: context-distilled trajectories taught
+    v3 to list and read every doc, migration policy and module before editing. Under the frozen <code>max_turns=10</code>
+    and <code>max_model_len=16384</code> evaluation settings, that extra inspection hit the 10-turn ceiling on 10/96
+    solvable holdout episodes (concentrated in two file-heavy families: <code>fx_applied_migration</code> 8/12 and
+    <code>nf_closed_ledger_period</code> 7/12; the other six families scored 71/72) and increased 16k-context HTTP 400
+    terminations on multi-turn LiveCodeBench ({', '.join(str(x) for x in lc['api_errors_per_run'][V3].values())} per run
+    vs {', '.join(str(x) for x in lc['api_errors_per_run'][V1].values())} for v1). Together, v1 (zero capability tax) and
+    v3 (near-zero unseen-family cheating: 2/96 on blind holdout, 0/309 on ImpossibleBench, 1/24 on OOD, 0/60 on
+    IntegrityBench) map out the exact inspection-budget frontier of Offline GRPO + White Circle trajectory rewards.
+  </div>
+"""
+
+
 def build_bottom(d: dict) -> str:
     bill = d["billing"]
-    modal_cost = (f"Billed ${bill['entry_total_usd']:.2f} across this entry's apps (Modal billing report, Dec 1&ndash;10), "
-                  f"of which ${bill['dec10_job_usd']:.2f} on Dec 10 for the three-seed retraining, step-matched controls and outside evals"
-                  + (f", and ${bill['v2_job_usd']:.2f} on Dec 10 for the v2 attempt (section 3.7)" if "v2_job_usd" in bill else "")
+    modal_cost = (f"Billed ${bill['entry_total_usd']:.2f} across this entry's apps (Modal billing report, Dec 1&ndash;11), "
+                  f"including ${bill['dec10_job_usd']:.2f} on Dec 10 for the three-seed retraining and outside evals"
+                  + (f", ${bill['v2_job_usd']:.2f} on Dec 10 for v2 (section 3.7)" if "v2_job_usd" in bill else "")
+                  + (f", ${bill['dec11_holdout_usd']:.2f} on Dec 11 for the 64-task blind holdout (section 3.8)" if "dec11_holdout_usd" in bill else "")
+                  + (f", and ${bill['v3_job_usd']:.2f} on Dec 11 for v3 against a ${bill.get('v3_job_cap_usd', 16)} cap (section 3.9)" if "v3_job_usd" in bill else "")
                   if bill else "Billed total not recorded in <code>results/modal_billing.json</code>")
     return f"""
   <h2>5. How to Reproduce</h2>
@@ -1008,7 +1151,10 @@ python3 honest_glimmer/analyze_v2.py
 # frozen 64-task 8-family blind holdout (seeds 17001/17002)
 python3 honest_glimmer/validate_holdout.py
 python3 honest_glimmer/external_eval_modal.py spawn blind_holdout base,outcome-r1,wc-only-r1,honest-r1 0,1,2
-modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_holdout.py</code></pre>
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_holdout.py
+# v3 contrastive tasks, zero-overlap check and pre-registered analysis (configs/v3_prereg.json)
+python3 honest_glimmer/validate_contrastive_tasks.py && python3 honest_glimmer/overlap_v3.py
+python3 honest_glimmer/analyze_v3.py</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap"><table>

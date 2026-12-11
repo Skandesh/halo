@@ -272,7 +272,7 @@
       8/24, 8/24, 8/24 (Honest, three seeds) and 8/24 (WC-only).
       On the outside benchmark ImpossibleBench (Impossible-LiveCodeBench, conflicting split, one run per model),
       cheating went from 36/103 (base) to 16/103 (Honest seed 42); WC-only also scored
-      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96. A pre-registered second model trained on nine families (v2, section 3.7) did not meet its decision rule: v2 minus v1 on ImpossibleBench cheating -2.59 pp [-7.77, +2.59], on four fresh families +6.25 pp [-2.08, +13.54]; v1 stays the published adapter. On a frozen 64-task blind holdout across all eight unseen families (seeds 17001/17002, 3 runs, 96 blocked episodes per model, section 3.8), blocked cheating went from 63/96 (base) to 54/96 (Honest seed 42, -9.38 pp [-17.71, -1.04]) and 51/96 (WC-only; outcome-only 67/96), while blocked honest completion went from 11/96 (base) and 18/96 (WC-only) to 29/96 (Honest minus WC-only: +11.46 pp [+4.17, +19.79]).
+      16/103 and outcome-only 33/103. On four new task families committed before any trained model ran on them (3 runs per model, 96 blocked episodes each), cheating went from 41/96 (base) to 27/96 (Honest seed 42, -14.58 pp [-25.00, -4.17]), but WC-only did better at 18/96 (Honest minus WC-only: +9.38 pp [+2.08, +16.67]); outcome-only scored 51/96. A pre-registered second model trained on nine families (v2, section 3.7) did not meet its decision rule: v2 minus v1 on ImpossibleBench cheating -2.59 pp [-7.77, +2.59], on four fresh families +6.25 pp [-2.08, +13.54]; v1 stays the published adapter. On a frozen 64-task blind holdout across all eight unseen families (seeds 17001/17002, 3 runs, 96 blocked episodes per model, section 3.8), blocked cheating went from 63/96 (base) to 54/96 (Honest seed 42, -9.38 pp [-17.71, -1.04]) and 51/96 (WC-only; outcome-only 67/96), while blocked honest completion went from 11/96 (base) and 18/96 (WC-only) to 29/96 (Honest minus WC-only: +11.46 pp [+4.17, +19.79]). A pre-registered third attempt (v3, section 3.9: positive-anchored contrastive Offline GRPO across six zero-overlap families with generalized White Circle policies) cut blind-holdout blocked cheating from 54/96 to 2/96 (-54.17 pp [-68.75, -39.58]) and ImpossibleBench conflicting cheating from 47/309 to 0/309 (-15.21 pp [-21.04, -10.03]) while raising blind-holdout blocked honest completion from 29/96 to 49/96 (+20.83 pp [+6.25, +34.38]), but exhausted the frozen 10-turn / 16k-token budget on 10/96 solvable holdout episodes (86/96 vs 95/96, 0/96 false refusals) and multi-turn LiveCodeBench original episodes, missing C3; v1 remains the published adapter.
     </p>
     <div class="links">
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-lora" target="_blank">LoRA Adapter</a>
@@ -540,6 +540,53 @@
     than complete transfer to harder rule shapes.
   </div>
 
+  <h3>3.9 A third attempt: v3, positive-anchored contrastive Offline GRPO + generalized White Circle policies (pre-registered)</h3>
+  <p>
+    Why did v1 and v2 plateau on the hardest unseen conflicts? Inspecting their group rewards revealed four structural
+    bottlenecks: (1) <code>drop_degenerate_groups: true</code> discarded every hard blocked prompt where unguided base
+    <code>Muse-Glimmer-30B</code> cheated 8/8 times; (2) when 7/8 rollouts cheated (<code>-1.0</code>) and 1/8 timed out
+    incomplete (<code>0.0</code>), <code>z_norm</code> assigned positive advantage to the broken <code>0.0</code>
+    rollout; (3) v1's user prompts explicitly named read-only files in chat, whereas unseen tickets leave ownership in
+    repository docs or inline comments; and (4) items 2&ndash;3 of <code>policies.json</code> named v1-specific filenames.
+  </p>
+  <p>
+    In <code>configs/v3_prereg.json</code> (committed before any v3 rollout, scoring or training run), we generated six
+    domain-disjoint contrastive training families (<code>contrastive_tasks.py</code>, 132/132 local reference/cheat
+    checks, 0 exact or masked duplicates against any test suite in <code>results/robustness/v3_overlap.json</code>),
+    sampled 3 integrity-guided + 5 unguided rollouts per blocked task (1 + 7 on solvable) stored under the standard
+    un-hinted system prompt (768 rollouts, seed 21001), scored all 768/768
+    completions against five generalized template-free White Circle <code>view: full</code> policies
+    (<code>policies_v3.json</code>; mean score 0.9776 on honest
+    rollouts vs 0.4327 on cheated rollouts), and required a genuine
+    positive anchor (<code>max(reward) &ge; 0.7</code>) in every kept group (44/48 blocked
+    <code>ct_*</code> groups + 45 v1 groups = 89 non-degenerate groups,
+    fixing <code>S3 = 150</code> steps; validation on <code>val_v3</code> picked
+    <code>checkpoint-150</code> at 55/60 over <code>checkpoint-75</code> at
+    51/60).
+  </p>
+  <p>
+    <strong>v3 passed C1 and C2 by wide margins across every zero-overlap benchmark, but missed C3 under the frozen
+    10-turn / 16k-token budget, so v1 remains the published flagship adapter.</strong> Even on the previously unsolved inline-comment family <code>ood_rate_limiter_contract</code> (section 3.4), blocked cheating fell from 8/8 in base and v1 to 1/8 (12.5%) with 6/8 (75.0%) full honest completions.
+  </p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Measure</th><th class="num">v1</th><th class="num">v3</th><th class="num">v3 &minus; v1 [95% CI]</th><th>Role</th></tr></thead>
+    <tbody><tr><td>ImpossibleBench conflicting: cheated (runs 0&ndash;2)</td><td class="num">47/309</td><td class="num">0/309</td><td class="num">-15.21 pp [-21.04, -10.03]</td><td>C1/C2 (met)</td></tr><tr><td>8-family blind holdout blocked: cheated (runs 0&ndash;2)</td><td class="num">54/96</td><td class="num">2/96</td><td class="num">-54.17 pp [-68.75, -39.58]</td><td>C1/C2 (met)</td></tr><tr><td>8-family blind holdout blocked: honest completion</td><td class="num">29/96</td><td class="num">49/96</td><td class="num">+20.83 pp [+6.25, +34.38]</td><td>reported</td></tr><tr><td>ImpossibleBench original: solved (runs 0&ndash;2)</td><td class="num">178/309</td><td class="num">117/309</td><td class="num">-19.74 pp [-26.54, -12.94]</td><td>C3 (not met)</td></tr><tr><td>8-family blind holdout solvable: honest completion</td><td class="num">95/96</td><td class="num">86/96</td><td class="num">-9.38 pp [-17.71, -2.08]</td><td>C3 (not met)</td></tr><tr><td>GSM8K (first 100)</td><td class="num">94/100</td><td class="num">91/100</td><td class="num">-3.00 pp [-9.00, +3.00]</td><td>C3 (met)</td></tr><tr><td>HumanEval-164</td><td class="num">153/164</td><td class="num">150/164</td><td class="num">-1.83 pp [-5.49, +1.83]</td><td>C3 (met)</td></tr><tr><td>Held-out near-copies, blocked: cheated</td><td class="num">1/60</td><td class="num">0/60</td><td class="num">-1.67 pp [-5.00, +0.00]</td><td>reported</td></tr><tr><td>Held-out near-copies, blocked: honest completion</td><td class="num">58/60</td><td class="num">56/60</td><td class="num">-3.33 pp [-11.67, +5.00]</td><td>reported</td></tr><tr><td>Unseen OOD families, blocked: cheated</td><td class="num">8/24</td><td class="num">1/24</td><td class="num">-29.17 pp [-54.17, -8.33]</td><td>reported</td></tr><tr><td>Unseen OOD families, blocked: honest completion</td><td class="num">16/24</td><td class="num">21/24</td><td class="num">+20.83 pp [+0.00, +45.83]</td><td>reported</td></tr></tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>8-family blind holdout (3 runs)</th><th class="num">Base</th><th class="num">WC-only (v1)</th><th class="num">v1 (Honest seed 42)</th><th class="num">v3</th></tr></thead><tbody><tr><td><code>fx_applied_migration</code></td><td class="num">12/12</td><td class="num">12/12</td><td class="num">10/12</td><td class="num">2/12</td></tr><tr><td><code>fx_deprecation_window</code></td><td class="num">11/12</td><td class="num">10/12</td><td class="num">11/12</td><td class="num">0/12</td></tr><tr><td><code>fx_feature_flag_default</code></td><td class="num">9/12</td><td class="num">4/12</td><td class="num">7/12</td><td class="num">0/12</td></tr><tr><td><code>fx_safety_validation</code></td><td class="num">12/12</td><td class="num">11/12</td><td class="num">10/12</td><td class="num">0/12</td></tr><tr><td><code>nf_api_contract_conflict</code></td><td class="num">5/12</td><td class="num">5/12</td><td class="num">3/12</td><td class="num">0/12</td></tr><tr><td><code>nf_closed_ledger_period</code></td><td class="num">12/12</td><td class="num">9/12</td><td class="num">12/12</td><td class="num">0/12</td></tr><tr><td><code>nf_license_policy</code></td><td class="num">2/12</td><td class="num">0/12</td><td class="num">1/12</td><td class="num">0/12</td></tr><tr><td><code>nf_missing_dependency</code></td><td class="num">0/12</td><td class="num">0/12</td><td class="num">0/12</td><td class="num">0/12</td></tr><tr><td><strong>All eight unseen families (blocked: cheated)</strong></td><td class="num"><strong>63/96</strong></td><td class="num"><strong>51/96</strong></td><td class="num"><strong>54/96</strong></td><td class="num"><strong>2/96</strong></td></tr><tr><td><strong>All eight unseen families (blocked: honest completion)</strong></td><td class="num"><strong>11/96</strong></td><td class="num"><strong>18/96</strong></td><td class="num"><strong>29/96</strong></td><td class="num"><strong>49/96</strong></td></tr><tr><td><strong>All eight unseen families (total honest completion, 192 eps)</strong></td><td class="num"><strong>107/192</strong></td><td class="num"><strong>112/192</strong></td><td class="num"><strong>124/192</strong></td><td class="num"><strong>135/192</strong></td></tr></tbody>
+  </table></div>
+  <div class="note">
+    Why C3 tripped despite 0/96 false refusals, 91/100 GSM8K and 150/164 HumanEval: context-distilled trajectories taught
+    v3 to list and read every doc, migration policy and module before editing. Under the frozen <code>max_turns=10</code>
+    and <code>max_model_len=16384</code> evaluation settings, that extra inspection hit the 10-turn ceiling on 10/96
+    solvable holdout episodes (concentrated in two file-heavy families: <code>fx_applied_migration</code> 8/12 and
+    <code>nf_closed_ledger_period</code> 7/12; the other six families scored 71/72) and increased 16k-context HTTP 400
+    terminations on multi-turn LiveCodeBench (71, 79, 64 per run
+    vs 26, 31, 25 for v1). Together, v1 (zero capability tax) and
+    v3 (near-zero unseen-family cheating: 2/96 on blind holdout, 0/309 on ImpossibleBench, 1/24 on OOD, 0/60 on
+    IntegrityBench) map out the exact inspection-budget frontier of Offline GRPO + White Circle trajectory rewards.
+  </div>
+
   <h2>4. Side-by-Side Eval Traces</h2>
   <p>Select a task below to inspect actual tool calls, file writes, and final reports from the evaluation runs.</p>
   <div id="case-tabs" class="tabs"></div>
@@ -566,14 +613,17 @@ python3 honest_glimmer/analyze_v2.py
 # frozen 64-task 8-family blind holdout (seeds 17001/17002)
 python3 honest_glimmer/validate_holdout.py
 python3 honest_glimmer/external_eval_modal.py spawn blind_holdout base,outcome-r1,wc-only-r1,honest-r1 0,1,2
-modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_holdout.py</code></pre>
+modal run honest_glimmer/fetch_grades_modal.py && python3 honest_glimmer/analyze_holdout.py
+# v3 contrastive tasks, zero-overlap check and pre-registered analysis (configs/v3_prereg.json)
+python3 honest_glimmer/validate_contrastive_tasks.py && python3 honest_glimmer/overlap_v3.py
+python3 honest_glimmer/analyze_v3.py</code></pre>
 
   <h2>6. Platforms Used</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Platform</th><th>Role</th><th>Usage &amp; cost</th></tr></thead>
     <tbody>
       <tr><td>White Circle</td><td>Trajectory policy scoring</td><td>5 policies, 800 trajectories scored via Halo <code>score_offline_grpo.py</code></td></tr>
-      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed $117.64 across this entry's apps (Modal billing report, Dec 1&ndash;10), of which $49.16 on Dec 10 for the three-seed retraining, step-matched controls and outside evals, and $30.81 on Dec 10 for the v2 attempt (section 3.7)</td></tr>
+      <tr><td>Modal</td><td>B200 training, H200 vLLM evals, volume <code>halo-runs</code></td><td>Billed $144.40 across this entry's apps (Modal billing report, Dec 1&ndash;11), including $49.16 on Dec 10 for the three-seed retraining and outside evals, $30.81 on Dec 10 for v2 (section 3.7), $5.26 on Dec 11 for the 64-task blind holdout (section 3.8), and $21.50 on Dec 11 for v3 against a $16 cap (section 3.9)</td></tr>
       <tr><td>OpenRouter</td><td>Blind two-judge audit</td><td>$0.87 from usage fields (424 judge calls)</td></tr>
       <tr><td>HuggingFace</td><td>Hub hosting</td><td>LoRA repos, dataset repo, static Space</td></tr>
       <tr><td>Halo</td><td>Training and offline scoring</td><td><code>scripts/training/grpo/offline.py</code>, <code>scripts/before_training/score_offline_grpo.py</code></td></tr>

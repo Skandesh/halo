@@ -1,13 +1,13 @@
 {
  "source": "modal billing report (workspace halo-skandesh), JSON, summed per app; honest-nemotron* apps excluded (separate entry)",
- "entry_total_usd": 117.64,
- "entry_range": "2026-12-01 to 2026-12-11 (exclusive), all Honest-Glimmer apps",
+ "entry_total_usd": 144.40,
+ "entry_range": "2026-12-01 to 2026-12-12 (exclusive; read at 2026-12-11 10:14 UTC after all GPU jobs stopped), all Honest-Glimmer apps",
  "entry_by_app_usd": {
-  "honest-glimmer-robustness": 52.93,
-  "honest-glimmer-train": 29.77,
-  "honest-glimmer-eval-suite": 19.58,
-  "honest-glimmer-rollouts": 9.32,
-  "honest-glimmer-humaneval": 3.76,
+  "honest-glimmer-robustness": 70.35,
+  "honest-glimmer-train": 34.66,
+  "honest-glimmer-eval-suite": 21.76,
+  "honest-glimmer-rollouts": 10.93,
+  "honest-glimmer-humaneval": 4.39,
   "honest-glimmer-dryrun-eval-local": 1.27,
   "halo-muse-glimmer-smoke": 0.99,
   "honest-glimmer-hf-publish": 0.05,
@@ -35,5 +35,19 @@
   "CPU checks (peeks, grade fetches, HTTP 400 check)": 0.01
  },
  "v2_job_cap_usd": 45,
- "v2_job_stop_launching_at_usd": 38
+ "v2_job_stop_launching_at_usd": 38,
+ "dec11_holdout_usd": 5.26,
+ "dec11_holdout_through": "2026-12-11 05:00-07:00 UTC (10:30-12:30 IST), 4-arm 64-task blind_holdout evaluation",
+ "v3_job_usd": 21.50,
+ "v3_job_through": "2026-12-11 07:00-10:14 UTC (12:30-15:44 IST), billing report read after modal container list returned 0 active containers",
+ "v3_job_by_app_usd": {
+  "honest-glimmer-robustness": 12.16,
+  "honest-glimmer-train": 4.9,
+  "honest-glimmer-eval-suite": 2.19,
+  "honest-glimmer-rollouts": 1.61,
+  "honest-glimmer-humaneval": 0.64,
+  "honest-glimmer-fetch-grades": 0.01
+ },
+ "v3_job_cap_usd": 16,
+ "v3_overrun_note": "eval_lcb ran 4600s (76.7 min) vs ~18 min estimate because v3 exhaustive multi-turn file/test inspection generated longer contexts up to 16k tokens across 618 LiveCodeBench episodes"
 }

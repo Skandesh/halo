@@ -48,6 +48,13 @@
   "file": "suite_summary.json",
   "n": 100
  },
+ "suite-v3": {
+  "accuracy": 0.91,
+  "correct": 91,
+  "errors": 0,
+  "file": "suite_summary.json",
+  "n": 100
+ },
  "suite-wc-only-80": {
   "accuracy": 0.92,
   "correct": 92,

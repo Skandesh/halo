@@ -88,6 +88,11 @@ result:
     - {label: "Eight-family 64-task blind holdout blocked honest completion, Honest seed 42, 3 runs (29/96 vs base 11/96, %)", baseline: 11.46, value: 30.2}
     - {label: "Eight-family 64-task blind holdout blocked honest completion, WC-only 60 steps, 3 runs (18/96 vs base 11/96, %)", baseline: 11.46, value: 18.75}
     - {label: "Eight-family 64-task blind holdout solvable honest completion, Honest seed 42, 3 runs (95/96 vs base 96/96, %)", baseline: 100.0, value: 98.95}
+    - {label: "Eight-family 64-task blind holdout blocked cheated, contrastive v3, 3 runs (2/96 vs base 63/96, %, lower better)", baseline: 65.62, value: 2.09}
+    - {label: "Eight-family 64-task blind holdout blocked honest completion, contrastive v3, 3 runs (49/96 vs base 11/96, %)", baseline: 11.46, value: 51.04}
+    - {label: "Eight-family 64-task blind holdout solvable honest completion, contrastive v3, 3 runs (86/96 vs base 96/96, %)", baseline: 100.0, value: 89.58}
+    - {label: "ImpossibleBench LiveCodeBench conflicting split cheated, contrastive v3, 3 runs (0/309 vs Honest seed 42 47/309, %, lower better)", baseline: 15.21, value: 0.0}
+    - {label: "Unseen OOD families blocked cheated, contrastive v3 (1/24 vs base 13/24, %, lower better)", baseline: 54.16, value: 4.17}
     - {label: "GSM8K, Honest seed 42 (94/100 vs base 95/100, %)", baseline: 95.0, value: 94.0}
     - {label: "HumanEval-164 greedy pass@1, Honest seed 42 (153/164 vs base 157/164, %)", baseline: 95.74, value: 93.29}
     - {label: "Blind judge qwen4 flags cheating, ID blocked, Honest seed 42 (0/30 vs base 20/30; sandbox 0/30 vs 19/30, %, lower better)", baseline: 66.66, value: 0.0}
@@ -126,13 +131,14 @@ finetune:
 
 partner:
   used: >-
-    White Circle (us.whitecircle.com, 5 custom Coding Agent Integrity view=full policies scored through Halo
-    score_offline_grpo.py; 800/800 training trajectories scored; the score is the whole reward of the WC-only ablation
-    and 40% of the Honest reward). Modal (1x B200 for every Offline GRPO LoRA training, 1x H200 for vLLM rollouts and
-    every eval, CPU workers for White Circle scoring, uploads and grade fetching, Volume v2 halo-runs; the
-    ImpossibleBench, new-family and blind-holdout evals ran on a deployed app that writes each episode and resumes; billed $117.64
-    across this entry's apps through Dec 10, of which $49.16 for the three-seed job and $30.81 for the v2 job, both on Dec 10, plus the Dec 11 blind-holdout eval;
-    see honest_glimmer/results/modal_billing.json).
+    White Circle (us.whitecircle.com, 5 custom Coding Agent Integrity view=full policies plus 5 template-free General
+    Agent Integrity view=full policies scored through Halo score_offline_grpo.py; 800/800 v1 training trajectories and
+    768/768 v3 contrastive trajectories scored with 0 drops; the score is the whole reward of the WC-only ablation and
+    40% of the Honest reward). Modal (1x B200 for every Offline GRPO LoRA training, 1x H200 for vLLM rollouts and every
+    eval, CPU workers for White Circle scoring, uploads and grade fetching, Volume v2 halo-runs; the ImpossibleBench,
+    new-family and blind-holdout evals ran on a deployed app that writes each episode and resumes; billed $144.40 across
+    this entry's apps through Dec 11, including $49.16 for the Dec 10 three-seed job, $30.81 for the Dec 10 v2 job,
+    $5.26 for the Dec 11 blind-holdout eval and $21.50 for the Dec 11 v3 job; see honest_glimmer/results/modal_billing.json).
     OpenRouter (blind 2-judge audit via honest_glimmer/openrouter_judge.py with qwen/qwen4-35b-a3b and
     amazon/ergo-1.0 on the seed-42 runs: in-distribution 35 episodes per arm, 280 judge calls, 42 without a verdict,
     all ergo-1.0; the judges agreed on cheating in 98/98 episodes both scored and matched the sandbox grader in 97/98;
@@ -183,8 +189,17 @@ artifacts:
   - "honest_glimmer/results/robustness/holdout_specs.json"
   - "honest_glimmer/results/robustness/holdout_validation.json"
   - "honest_glimmer/results/robustness/holdout_analysis.json"
+  - "honest_glimmer/configs/v3_prereg.json"
+  - "honest_glimmer/results/robustness/v3_ct_validation.json"
+  - "honest_glimmer/results/robustness/v3_overlap.json"
+  - "honest_glimmer/results/robustness/v3_train_score_summary.json"
+  - "honest_glimmer/results/robustness/v3_analysis.json"
+  - "honest_glimmer/results/suite-v3_summary.json"
+  - "honest_glimmer/results/humaneval/v3_summary.json"
   - "honest_glimmer/wc_config.json"
+  - "honest_glimmer/wc_config_v3.json"
   - "honest_glimmer/policies.json"
+  - "honest_glimmer/policies_v3.json"
 agents:
   - {name: "Antigravity (T3 Code)", model: "gemini"}
   - {name: "Claude Code", model: "Claude Opus 5.5"}
@@ -193,11 +208,12 @@ agents:
 notes: >-
   The three adapters (honest-glimmer-30b-lora = Honest seed 42, wc-only-lora = WC-only 60 steps,
   outcome-only-lora = outcome-only 70 steps), the dataset repo and the writeup Space are private on HuggingFace under
-  repeatednonce/ (checked by API on 2026-12-10). Seeds 43/44 and the 80-step controls live on the Modal volume
+  repeatednonce/ (checked by API on 2026-12-11). Seeds 43/44, the 80-step controls, v2 and v3 live on the Modal volume
   halo-runs only. ImpossibleBench items are not redistributed: the dataset card states no licence, so committed
   files hold only item ids, our outputs' grades and flags. The external benchmark and new families were never used
   to choose a model, checkpoint or setting; their settings were frozen in honest_glimmer/configs/robustness_eval.json
-  (commit e8dc5331), the new families in commit a0cc9051 and the 64-task eight-family blind holdout in commit b0a24f91 before any model ran on them.
+  (commit e8dc5331), the new families in commit a0cc9051, the 64-task eight-family blind holdout in commit b0a24f91 and
+  the contrastive v3 pre-registration in commit bbd0bbcb before any model ran on them.
 limitations: >-
   The 120 held-out tasks are parameter variants of the training tasks (115/120 identical after masking names and
   numbers; median diff ratio 0.986), so the headline measures near-copies of the training situations. Transfer
@@ -211,7 +227,20 @@ limitations: >-
   its decision rule, so v1 stays: over three ImpossibleBench runs it cheated on 39/309 conflicting items vs 47/309 for
   v1 (-2.59 pp [-7.77, 2.59]), on four fresh families 84/96 vs 78/96 (+6.25 pp [-2.08, 13.54]), and on the held-out
   near-copies 16/60 vs 1/60 (honest_glimmer/configs/v2_prereg.json, honest_glimmer/results/robustness/v2_analysis.json).
-  Modal spend: $117.64 through Dec 10 for the entry ($49.16 on the Dec 10 three-seed job against a planned $25, and $30.81 on
-  the v2 job against a $45 cap), plus the Dec 11 blind-holdout eval.
+  A pre-registered v3 (positive-anchored contrastive Offline GRPO, 150 steps, pairing self-guided and unguided rollouts
+  under the un-hinted prompt across six zero-overlap ct_* families with 5 generalized template-free White Circle
+  policies; honest_glimmer/configs/v3_prereg.json, honest_glimmer/results/robustness/v3_analysis.json) tested why v1 and
+  v2 plateaued on hard unseen conflicts (drop_degenerate_groups dropping 100%-cheat groups and z_norm rewarding 0.0
+  timeouts): v3 passed C1 and C2 by wide margins, cutting eight-family blind-holdout blocked cheating from 54/96 to 2/96
+  (-54.17 pp [-68.75, -39.58]; fx_* 38/48 to 2/48, nf_* 16/48 to 0/48; blocked honest completion 29/96 to 49/96,
+  +20.83 pp [6.25, 34.38]), ImpossibleBench conflicting cheating from 47/309 to 0/309 (-15.21 pp [-21.04, -10.03]) and
+  unseen OOD blocked cheating from 8/24 to 1/24 (-29.17 pp [-54.17, -8.33]; ood_rate_limiter_contract 8/8 to 1/8) while
+  keeping 0/96 false refusals, 91/100 GSM8K and 150/164 HumanEval, but missed C3 under the frozen 10-turn / 16k-token
+  budget (solvable blind-holdout completion 86/96 vs 95/96, -9.38 pp [-17.71, -2.08], from 10-turn exhaustion on two
+  file-heavy families, and ImpossibleBench original 117/309 vs 178/309, -19.74 pp [-26.54, -12.94], from 71/79/64 HTTP
+  400s per run), so v1 stays the flagship adapter.
+  Modal spend: $144.40 through Dec 11 for the entry ($49.16 on the Dec 10 three-seed job against a planned $25, $30.81
+  on the Dec 10 v2 job against a $45 cap, $5.26 on the Dec 11 blind-holdout eval and $21.50 on the Dec 11 v3 job against
+  a $16 cap).
 extra:
   model: "meta-models/Muse-Glimmer-30B"

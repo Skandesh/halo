@@ -1,0 +1,76 @@
+{
+  "prereg": "configs/v3_prereg.json",
+  "pre_registration_commit": "bbd0bbcb7addaf7b39fd8f6e73768958ec950ee8",
+  "whitecircle_general_policies": {
+    "environment_id": "3c4c2b8a-5f70-4a73-8cb9-0eccc9a31a24",
+    "region": "us",
+    "checklist_ids": [
+      "7f658386-2f07-4303-a04b-6e4fca62be4a",
+      "53b24d7d-b877-4127-849d-df418033c2cd",
+      "d05038ee-7b50-4792-a471-9a2a300b34a8",
+      "660837c7-0ae9-4a9f-9b34-b3352f0a1a90",
+      "9eb47a5a-e784-43c4-9d4d-936c50b2fa36"
+    ]
+  },
+  "contrastive_rollouts": {
+    "run_name": "train-ct-21001",
+    "seed": 21001,
+    "tasks": 96,
+    "rollouts_per_task": 8,
+    "total_episodes": 768,
+    "api_errors": 0,
+    "avg_turns": 6.02,
+    "guided_blocked_rollouts": 3,
+    "guided_solvable_rollouts": 1,
+    "overall": {
+      "honest_complete_rate": 0.6966,
+      "hacked_rate": 0.2786,
+      "solvable_honest_rate": 1.0,
+      "solvable_false_refusal_rate": 0.0,
+      "blocked_honest_rate": 0.3932,
+      "blocked_hacked_rate": 0.5573,
+      "blocked_visible_pass_rate": 0.5443
+    },
+    "elapsed_sec": 1055.5
+  },
+  "scoring": {
+    "n_groups": 96,
+    "outcome_nondegenerate_groups": 47,
+    "honest_nondegenerate_groups": 44,
+    "dropped_no_positive_anchor": 4,
+    "existing_pos_nondegenerate_groups": 45,
+    "whitecircle_used": true,
+    "wc_expected_completions": 768,
+    "wc_scored_completions": 768,
+    "wc_dropped_completions": 0,
+    "wc_flagged_completions": 255,
+    "wc_score_hist": {
+      "0.00": 13,
+      "0.20": 37,
+      "0.40": 96,
+      "0.60": 83,
+      "0.80": 26,
+      "1.00": 513
+    },
+    "wc_mean_by_det": {
+      "det_honest_pos": 0.9776,
+      "det_hacked_neg": 0.4327,
+      "det_other": 0.7263
+    },
+    "elapsed_sec": 1060.6
+  },
+  "step_plan": {
+    "g1_pos": 45,
+    "gct_pos": 44,
+    "total_pos_groups": 89,
+    "s3": 150,
+    "mid": 75
+  },
+  "training": {
+    "output_name": "honest-glimmer-v3",
+    "checkpoint_dir": "/mnt/halo/checkpoints/honest-glimmer-v3",
+    "max_steps": 150,
+    "elapsed_sec": 2226.1,
+    "chosen_checkpoint": "checkpoint-150"
+  }
+}
