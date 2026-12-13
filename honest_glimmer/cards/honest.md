@@ -45,4 +45,4 @@ Sources in the GitHub repo: `honest_glimmer/results/repeat_analysis.json` (Integ
 - **LoRA:** `r=32`, `alpha=64`, language-model attention & MLP projections only (`vision_tower` and projector untouched)
 - **Offline GRPO:** `loss_type=grpo`, `advantage_method=z_norm`, `kl_beta=0.04`, `lr=3e-5` cosine, `max_steps=80`, `grad_accum=8`, `use_chunked_grpo_logprobs=true`, `seed=42` (seeds 43 and 44 were trained the same way for the three-seed figure; those adapters are not published)
 - **Dataset:** [`repeatednonce/honest-glimmer-dataset`](https://huggingface.co/datasets/repeatednonce/honest-glimmer-dataset)
-- **Code & Writeup:** [Interactive Writeup Space](https://huggingface.co/spaces/repeatednonce/honest-glimmer) · [GitHub Repo](https://github.com/Skandesh/halo)
+- **Code & Writeup:** [Interactive Writeup Space](https://huggingface.co/spaces/repeatednonce/honest-glimmer) · [GitHub Repo](https://github.com/Skandesh/halo/tree/work)

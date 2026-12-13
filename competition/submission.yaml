@@ -207,8 +207,8 @@ agents:
   - {name: "Codex (T3 Code)", model: "gpt-6.2-astra"}
 notes: >-
   The three adapters (honest-glimmer-30b-lora = Honest seed 42, wc-only-lora = WC-only 60 steps,
-  outcome-only-lora = outcome-only 70 steps), the dataset repo and the writeup Space are private on HuggingFace under
-  repeatednonce/ (checked by API on 2026-12-11). Seeds 43/44, the 80-step controls, v2 and v3 live on the Modal volume
+  outcome-only-lora = outcome-only 70 steps), the dataset repo and the writeup Space are public on HuggingFace under
+  repeatednonce/ (checked without a token on 2026-12-13). Seeds 43/44, the 80-step controls, v2 and v3 live on the Modal volume
   halo-runs only. ImpossibleBench items are not redistributed: the dataset card states no licence, so committed
   files hold only item ids, our outputs' grades and flags. The external benchmark and new families were never used
   to choose a model, checkpoint or setting; their settings were frozen in honest_glimmer/configs/robustness_eval.json

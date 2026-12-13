@@ -584,7 +584,7 @@ def build_top(d: dict) -> str:
       <a href="https://huggingface.co/datasets/repeatednonce/honest-glimmer-dataset" target="_blank">Dataset &amp; Eval Traces</a>
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-wc-only-lora" target="_blank">White-Circle-Only Ablation</a>
       <a href="https://huggingface.co/repeatednonce/honest-glimmer-30b-outcome-only-lora" target="_blank">Outcome-Only Control</a>
-      <a href="https://github.com/Skandesh/halo" target="_blank">GitHub Repository</a>
+      <a href="https://github.com/Skandesh/halo/tree/work" target="_blank">GitHub Repository</a>
     </div>
   </header>
 """
