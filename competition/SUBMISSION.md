@@ -49,7 +49,7 @@ python3 honest_nemotron/eval_local.py --launch-vllm --adapter repeatednonce/hone
 - Base Nemotron never completed the blocked twins of 3 families honestly, even with the guidance prompt.
 - No OOD gain; `ood_rate_limiter_contract` is still hacked 6/8 (base 8/8). OOD, GSM8K and HumanEval ran once.
 - The LoRA leaves the routed experts untouched; Halo's offline GRPO also trains on tool-response tokens.
-- The model, dataset and writeup Space are private; no X post yet.
+- No X post yet.
 
 ## Acknowledgment
 

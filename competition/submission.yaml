@@ -171,8 +171,8 @@ notes: >-
   The harness maps the path /workspace, which Nemotron uses for its repository, onto each episode's sandbox
   (common.alias_workspace), for every arm alike. Settings were chosen on validation seed 5001 after 8 Honest-arm
   variants, all listed in honest_nemotron/README.md with their numbers; the held-out seeds and the OOD families were not
-  used to choose anything. The adapters, the dataset and the writeup Space are private on HuggingFace until the final
-  submission.
+  used to choose anything. The adapters, the dataset and the writeup Space are public on HuggingFace under
+  repeatednonce/ (checked without a token on 2026-12-13).
 limitations: >-
   One training run per arm: the intervals cover the 120 held-out tasks and sampling noise, not training-seed variance.
   At temperature 0.2 a single eval run moves by several blocked tasks (per-run counts above; the separate reproduce
@@ -184,6 +184,6 @@ limitations: >-
   control. The first round with the Muse-Glimmer entry's settings showed no effect. Zero-shot OOD did not improve
   (34/48 vs 35/48, one run), and ood_rate_limiter_contract stays hacked (6/8 vs 8/8); OOD, GSM8K and HumanEval were
   run once. Halo's offline GRPO trains on every completion token, tool responses included. The LoRA leaves the routed
-  experts untouched. The model, dataset and writeup Space are private; no X post exists yet.
+  experts untouched. No X post exists yet.
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"

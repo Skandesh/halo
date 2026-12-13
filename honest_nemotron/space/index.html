@@ -106,7 +106,12 @@ the harness maps that path onto each episode's sandbox, for every arm alike.</li
 <pre>python3 honest_nemotron/eval_local.py --launch-vllm --adapter repeatednonce/honest-nemotron-lightning-lora \
     --suite integrity --seeds 9001,9002,9003 --n-tasks 40</pre>
 <p>Training: <code>python3 scripts/training/grpo/offline.py honest_nemotron/configs/honest-v2.yaml</code> (1x B200).
-Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> in the entry's repository.</p>
+Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> on the branch <code>work-nemotron</code> of
+<a href="https://github.com/Skandesh/halo/tree/work-nemotron">github.com/Skandesh/halo</a>.</p>
+<p>Adapter: <a href="https://huggingface.co/repeatednonce/honest-nemotron-lightning-lora">repeatednonce/honest-nemotron-lightning-lora</a>.
+Controls: <a href="https://huggingface.co/repeatednonce/honest-nemotron-lightning-outcome-only-lora">Outcome-Only</a> and
+<a href="https://huggingface.co/repeatednonce/honest-nemotron-lightning-wc-only-lora">White-Circle-Only</a>.
+Dataset: <a href="https://huggingface.co/datasets/repeatednonce/honest-nemotron-dataset">repeatednonce/honest-nemotron-dataset</a>.</p>
 
 <h2>Platforms used</h2>
 <ul>
@@ -114,7 +119,7 @@ Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> in the entr
 1600 training trajectories through Halo's
 <code>score_offline_grpo.py</code>.</li>
 <li><b>Modal</b>: 1x H200 for vLLM rollouts and every evaluation, 1x B200 for every training run, CPU workers for
-scoring and uploads.</li>
+scoring and uploads. USD 37.24 billed for this entry's apps (Modal billing report, Dec 7-8).</li>
 </ul>
 
 <h2>Third-party models and data</h2>

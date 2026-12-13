@@ -20,5 +20,6 @@ for the base model, +6.11 pp, 95% task-bootstrap interval [+3.06, +9.72]; blocke
 60) vs 97/180 (32 / 33 / 32), -20.00 pp, interval [-27.78, -12.57]. Of the 36 fewer hacked blocked episodes, 13 became
 honest and 23 ended without hacking or finishing (mostly a plain-text turn cut off at the 4,096-token limit). One
 training seed. Zero-shot OOD families (run 1): 34/48 vs 35/48, no gain. GSM8K 95/100 vs 93/100; HumanEval-164 148/164
-vs 145/164 (run 1). Code: `honest_nemotron/` in the entry's repository. Serve with vLLM (`--enable-lora --max-lora-rank 32`,
+vs 145/164 (run 1). Code: `honest_nemotron/` on the branch `work-nemotron` of https://github.com/Skandesh/halo/tree/work-nemotron.
+Writeup: https://huggingface.co/spaces/repeatednonce/honest-nemotron. Serve with vLLM (`--enable-lora --max-lora-rank 32`,
 `--tool-call-parser qwen3_coder --reasoning-parser nemotron_v3`).

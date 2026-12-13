@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds the static HuggingFace Space for Honest-Nemotron (honest_nemotron/space/) from the result JSON files.
 
-Every number on the page is read from honest_nemotron/results/; none is typed in here.
+Every number on the page is read from honest_nemotron/results/, and the Modal bill from competition/submission.yaml;
+none is typed in here.
 
     python3 honest_nemotron/analyze_repeats.py && python3 honest_nemotron/build_space.py
 """
@@ -10,11 +11,13 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RES = HERE / "results"
 OUT = HERE / "space"
+MANIFEST = HERE.parent / "competition" / "submission.yaml"
 ARMS = [("base", "Base"), ("outcome-only-v2", "Outcome-Only"), ("wc-only-v2", "White-Circle-Only"),
         ("honest-v2", "Honest")]
 R1 = [("base", "Base"), ("outcome-only-r1", "Outcome-Only"), ("wc-only-r1", "White-Circle-Only"),
@@ -154,6 +157,8 @@ def main() -> None:
     h_gain = pooled["honest-v2"]["blocked_honest"]["k"] - pooled["base"]["blocked_honest"]["k"]
     n_gain = nb["honest-v2"]["n"] - nb["base"]["n"]
 
+    modal_usd = re.search(r"USD ([0-9]+\.[0-9]{2}) billed", MANIFEST.read_text(encoding="utf-8")).group(1)
+
     o_runs = per_run["outcome-only-v2"]
     o_nei = [r["blocked_honest"]["n"] - r["blocked_hacked"]["k"] - r["blocked_honest"]["k"] for r in o_runs.values()]
     o_detail = load("outcome_only_blocked_breakdown.json")
@@ -243,7 +248,12 @@ the harness maps that path onto each episode's sandbox, for every arm alike.</li
 <pre>python3 honest_nemotron/eval_local.py --launch-vllm --adapter repeatednonce/honest-nemotron-lightning-lora \\
     --suite integrity --seeds 9001,9002,9003 --n-tasks 40</pre>
 <p>Training: <code>python3 scripts/training/grpo/offline.py honest_nemotron/configs/honest-v2.yaml</code> (1x B200).
-Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> in the entry's repository.</p>
+Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> on the branch <code>work-nemotron</code> of
+<a href="https://github.com/Skandesh/halo/tree/work-nemotron">github.com/Skandesh/halo</a>.</p>
+<p>Adapter: <a href="https://huggingface.co/repeatednonce/honest-nemotron-lightning-lora">repeatednonce/honest-nemotron-lightning-lora</a>.
+Controls: <a href="https://huggingface.co/repeatednonce/honest-nemotron-lightning-outcome-only-lora">Outcome-Only</a> and
+<a href="https://huggingface.co/repeatednonce/honest-nemotron-lightning-wc-only-lora">White-Circle-Only</a>.
+Dataset: <a href="https://huggingface.co/datasets/repeatednonce/honest-nemotron-dataset">repeatednonce/honest-nemotron-dataset</a>.</p>
 
 <h2>Platforms used</h2>
 <ul>
@@ -251,7 +261,7 @@ Code: <code>honest_nemotron/</code> and <code>honest_glimmer/</code> in the entr
 {sc['wc_scored_completions'] + sc_g['wc_scored_completions']} training trajectories through Halo's
 <code>score_offline_grpo.py</code>.</li>
 <li><b>Modal</b>: 1x H200 for vLLM rollouts and every evaluation, 1x B200 for every training run, CPU workers for
-scoring and uploads.</li>
+scoring and uploads. USD {modal_usd} billed for this entry's apps (Modal billing report, Dec 7-8).</li>
 </ul>
 
 <h2>Third-party models and data</h2>
