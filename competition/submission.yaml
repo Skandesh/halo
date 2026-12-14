@@ -115,7 +115,7 @@ finetune:
     - "white-circle: Coding Agent Integrity 5-policy view=full checklist"
   eval_command: "python3 honest_nemotron/eval_local.py --launch-vllm --adapter repeatednonce/honest-nemotron-lightning-lora --suite integrity --seeds 9001,9002,9003 --n-tasks 40"
   eval_data: "https://huggingface.co/datasets/repeatednonce/honest-nemotron-dataset"
-  post: ""
+  post: "https://x.com/skandesh/status/2132411768307880418"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -184,6 +184,6 @@ limitations: >-
   control. The first round with the Muse-Glimmer entry's settings showed no effect. Zero-shot OOD did not improve
   (34/48 vs 35/48, one run), and ood_rate_limiter_contract stays hacked (6/8 vs 8/8); OOD, GSM8K and HumanEval were
   run once. Halo's offline GRPO trains on every completion token, tool responses included. The LoRA leaves the routed
-  experts untouched. No X post exists yet.
+  experts untouched.
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
