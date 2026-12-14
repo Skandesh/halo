@@ -123,7 +123,7 @@ finetune:
     - "white-circle: Coding Agent Integrity 5-policy view=full checklist"
   eval_command: "python3 honest_glimmer/eval_local.py --launch-vllm --model meta-models/Muse-Glimmer-30B --adapter repeatednonce/honest-glimmer-30b-lora --suite integrity --seeds 9001,9002,9003 --n-tasks 40"
   eval_data: "https://huggingface.co/datasets/repeatednonce/honest-glimmer-dataset"
-  post: ""
+  post: "https://x.com/skandesh/status/2132411768307880418"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
